@@ -6,6 +6,10 @@ WoW Forever에서 레이드 전투를 지도와 타임라인으로 다시 보는
 
 **[설치용 ZIP 받기](https://github.com/jOLy42zUIym6ChCS/RePull/releases/latest)** · [설치 안내](설치안내.txt) · [변경 기록](CHANGELOG.md)
 
+## 오닉시아 전투 재생
+
+![RePull에서 오닉시아 전투의 공대원 이동, 체력과 보스 시전을 함께 보는 모습](docs/Repull.webp)
+
 ## 처음 시작하기
 
 1. 와우를 종료하고 Releases에서 `RePull-0.9.10-Sync-0.3.3.zip`을 받습니다. GitHub의 자동 생성 소스 압축에는 실행 파일이 없습니다.
