@@ -1,0 +1,13 @@
+*.exe
+*.previous
+*.tmp
+*.bak
+*.zip
+*.log
+WoWCombatLog*.txt
+SyncData.lua
+Logs/
+WTF/
+.vs/
+bin/
+obj/
