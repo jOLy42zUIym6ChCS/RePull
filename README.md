@@ -2,7 +2,9 @@
 
 # RePull
 
-WoW Forever에서 레이드 전투를 지도와 타임라인으로 다시 보는 한국어 애드온입니다. Windows용 RePull Sync가 PC에 저장된 고급 전투 기록을 읽어 게임에서 불러올 데이터로 변환합니다.
+[English guide](#english) · [한국어 설치 안내](#처음-시작하기)
+
+WoW Forever에서 레이드 전투를 지도와 타임라인으로 다시 보는 애드온입니다. Windows용 RePull Sync가 PC에 저장된 고급 전투 기록을 읽어 게임에서 불러올 데이터로 변환합니다.
 
 **[설치용 ZIP 받기](https://github.com/jOLy42zUIym6ChCS/RePull/releases/latest)** · [설치 안내](설치안내.txt) · [변경 기록](CHANGELOG.md)
 
@@ -36,6 +38,26 @@ WoW Forever에서 레이드 전투를 지도와 타임라인으로 다시 보는
 - 알림 위치와 표시 시간은 트레이의 R 아이콘을 눌러 **오버레이 설정**에서 조절합니다.
 - 업데이트 전에 와우와 Sync를 종료하고 기존 폴더를 백업합니다. 기존 `SyncData.lua`는 유지하세요.
 - 전투 기록은 로컬에서 처리합니다. 설치 후 생성되는 `SyncData.lua`와 백업, 원본 로그에는 캐릭터 정보가 포함될 수 있으니 공개 이슈에 첨부하지 마세요.
+
+## English
+
+RePull lets you replay raid encounters inside WoW Forever. Follow player movement on the map, select a boss, add or player to see their timeline, and jump to three seconds before a death. Compare attempts in **Logs**, review damage and effective healing in **Summary**, or measure DPS over a time or health range in **DPS check**.
+
+### Install and sync on Windows
+
+1. Close WoW. Download the **RePull ZIP** from [Releases](https://github.com/jOLy42zUIym6ChCS/RePull/releases/latest). The automatic source archives omit the Windows executable.
+2. Extract the `RePull` folder into `_forever_\Interface\AddOns`. Check that `RePull.toc` is directly inside `AddOns\RePull`.
+3. Run `RePullSync.exe` from that folder and check your WoW path. The Sync window is in Korean. Enable **와우 실행 중에만 로그 감지** to watch logs while WoW is running. Click **지금 동기화** to import existing logs.
+4. Enable RePull in WoW. If you use ArchonLogger, enable advanced combat logging and raid logging there.
+5. Wait for Sync to finish saving, type `/reload`, then open `/RR` and choose **Logs** (로그 선택). Scroll to zoom and drag to pan.
+
+### Language
+
+Starting with **RePull 0.9.12**, use **Settings → Language** or type `/RR en` for English, `/RR ko` for Korean or `/RR auto` to follow the client. Changing the language reloads the UI outside combat and saves your choice per character. These commands also work before your first sync. Earlier builds use Korean menus. Spell and NPC names may follow the game client or the original log.
+
+### Updates and privacy
+
+Close WoW and Sync and back up your addon folder before updating. Keep your existing `SyncData.lua`. Sync processes logs locally and retains up to 30 completed supported fights. Raw logs, backups and generated data may contain player names. Keep them out of public issues. Missing position samples limit replay accuracy, and some roles and specializations are estimates.
 
 ## 개발 및 빌드
 
