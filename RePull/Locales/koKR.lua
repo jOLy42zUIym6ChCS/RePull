@@ -139,4 +139,12 @@ R.localePacks[code] = {
     REMOVED_RECENT = "직전 제거",
     REPORT_HIT = "사망 전 10초",
 }
-R.localePacks.koKR.SYNC_EMPTY="아직 전투 기록이 없습니다. RePullSync.exe에서 와우 폴더를 확인하고 동기화하세요. 저장 완료 후 /reload 하고 /RR을 입력하세요."
+R.localePacks[code].SYNC_EMPTY="아직 전투 기록이 없습니다. RePullSync.exe에서 와우 폴더를 확인하고 동기화하세요. 저장 완료 후 /reload 하고 /RR을 입력하세요."
+
+local K=R.localePacks[code]
+K.SETTINGS="설정" K.FONT_SIZE="글자 크기" K.FONT_FACE="글꼴" K.FONT_RESET="글자 설정 초기화"
+K.FONT_DEFAULT="기본 글꼴" K.WOW_FONT="WoW 기본" K.QUEST_FONT="퀘스트" K.NAME_FONT="이름표" K.DMG_FONT="전투 숫자"
+K.FONT_SAMPLE="가나다 Ab 12" K.PRE_DEATH="사망 직전 3초" K.NO_DETAIL="스킬별 기록 없음"
+K.LANGUAGE="언어" K.AUTO="자동" K.COMBAT_LOCK="RePull | 전투가 끝난 뒤 언어를 변경하세요."
+K.RELOAD_HINT="언어 변경 시 UI가 다시 로드됩니다."
+K.BARROW_SKILL="지하굴 공략 기술" K.ONY_ZONE="오닉시아의 둥지" K.HYJAL_ZONE="하이잘 정상" K.BARROW_ZONE="지하굴"

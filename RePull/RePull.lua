@@ -1,4 +1,6 @@
 local _,R=...
+local function initialize()
+R.loadLocale()
 local L=R.L
 -- Record independently of whether a replay has been exported yet.
 if LoggingCombat and IsInInstance then
@@ -43,7 +45,8 @@ local D=R.data
 if not D then
  SLASH_REPULL1="/RR"
  SLASH_REPULL2="/repull"
- SlashCmdList.REPULL=function()
+ SlashCmdList.REPULL=function(msg)
+  if R.languageCommand(msg) then return end
   print("|cff51ecd0RePull|r  "..L.SYNC_EMPTY)
  end
  return
@@ -164,7 +167,7 @@ function skin.header()
  skin.title:SetFrameLevel(F:GetFrameLevel()+4) skin.title:EnableMouse(false)
  skin.icon(skin.title,skin.logo,14,4,24)
  local brand=label(skin.title,44,4,80,24,"RePull","GameFontNormalLarge")
- local v=label(skin.title,128,4,82,24,"v0.9.11","GameFontHighlightSmall")
+ local v=label(skin.title,128,4,82,24,"v0.9.12","GameFontHighlightSmall")
  v:SetTextColor(.64,.59,.51)
  skin.watch(function(m) brand:SetText(m and "|cff51ecd0RePull|r" or "|cfff1e9d9RePull|r") end)
 end
@@ -240,12 +243,12 @@ local function cleanNames(data)
  local started=false
  for i,line in ipairs(data.summary) do
   if line:find("^캐릭터%s+/") then
-   started=true data.columns[i]={L.PLAYER,L.DPS,L.EFFECTIVE_HPS,L.TAKEN,L.INTERRUPT,L.DISPEL,L.DEAD,header=true}
+   started=true data.columns[i]={L.PLAYER,L.DPS,L.EFFECTIVE_HPS,L.TAKEN,L.INTERRUPT,L.DISPEL,L.LOG_DEATHS,header=true}
   elseif started then
    local row={line:match("^%s*(.-)%s+([%d,]+)%s+([%d,]+)%s+([%d,]+)%s+([%d,]+)%s+([%d,]+)%s*$")}
    if row[6] then
     data.columns[i]=row
-    row.head={L.PLAYER,L.DPS,L.EFFECTIVE_HPS,L.TAKEN,L.INTERRUPT,L.DISPEL,L.DEAD}
+    row.head={L.PLAYER,L.DPS,L.EFFECTIVE_HPS,L.TAKEN,L.INTERRUPT,L.DISPEL,L.LOG_DEATHS}
     row.falls={}
     for _,p in ipairs(data.people) do
      if not p.boss and short(p)==row[1] then
@@ -557,11 +560,11 @@ R.design:SetScript("OnLeave",function() GameTooltip:Hide() end)
 local headline=label(skin.title,279,4,424,23,R.encounterTitle(D.summary[1]:match("^(.-)  /")) or "RePull")
 do
  local cfg=R.fonts
- local panel=place(CreateFrame("Frame",nil,F),424,73,270,188)
+ local panel=place(CreateFrame("Frame",nil,F),424,73,270,253)
  panel:SetFrameLevel(F:GetFrameLevel()+70) panel:EnableMouse(true) panel:Hide()
  cfg.panel=panel
- box(panel,0,0,270,188,.055,.062,.073,1)
- skin.panel(panel,0,0,270,188)
+ box(panel,0,0,270,253,.055,.062,.073,1)
+ skin.panel(panel,0,0,270,253)
  local function ctl(x,y,w,title,fn)
   local b=button(panel,x,y,w,26,title,fn)
   skin.decorate(b,w,26)
@@ -588,6 +591,17 @@ do
  cfg.selector=ctl(78,76,180,"",function() end)
  label(cfg.selector,159,0,18,26,"▼")
  ctl(12,117,246,L.FONT_RESET or "글자 설정 초기화",function() cfg.change(100,1) end)
+ label(panel,12,183,246,20,L.LANGUAGE)
+ local function option(x,w,text,cmd,code)
+  local selected=(RePullLanguage or "auto")==code
+  local b=ctl(x,204,w,selected and "|cffffcf70"..text.."|r" or text,function() R.languageCommand(cmd) end)
+  b:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT") GameTooltip:SetText(L.RELOAD_HINT) GameTooltip:Show() end)
+  b:SetScript("OnLeave",function() GameTooltip:Hide() end)
+  return b
+ end
+ cfg.auto=option(12,70,L.AUTO,"auto","auto")
+ cfg.ko=option(86,76,R.activeLocale=="koKR" and "한국어" or "Korean","ko","koKR")
+ cfg.en=option(166,92,"English","en","enUS")
  local open=button(F,624,39,70,30,L.SETTINGS or "설정",function()
   if not panel:IsShown() then cfg.load() R.groupLabel() end
   panel:SetShown(not panel:IsShown())
@@ -615,7 +629,7 @@ do
     fitName(b.txt,entry[1],150,i==cfg.index)
     local path=entry[2] or STANDARD_TEXT_FONT
     local ok,valid=pcall(b.sample.SetFont,b.sample,path,13,"")
-    b.sample:SetText(ok and valid and "가나다 Ab 12" or "-")
+    b.sample:SetText(ok and valid and L.FONT_SAMPLE or "-")
     active(b,i==cfg.index)
    end
   end
@@ -656,10 +670,10 @@ do
   if media then
    for _,name in ipairs(media:List("font")) do add(name,media:Fetch("font",name,true)) end
   end
-  add("WoW 기본",STANDARD_TEXT_FONT)
-  add("퀘스트",QUEST_FONT)
-  add("이름표",UNIT_NAME_FONT)
-  add("전투 숫자",DAMAGE_TEXT_FONT)
+  add(L.WOW_FONT,STANDARD_TEXT_FONT)
+  add(L.QUEST_FONT,QUEST_FONT)
+  add(L.NAME_FONT,UNIT_NAME_FONT)
+  add(L.DMG_FONT,DAMAGE_TEXT_FONT)
   for _,key in ipairs({"GameFontNormal","GameFontHighlight","QuestFont","ChatFontNormal","SystemFont_Shadow_Large","NumberFontNormal"}) do
    local font=_G[key]
    if font and font.GetFont then add(key,font:GetFont()) end
@@ -753,7 +767,7 @@ do
   return b
  end
  R.leftGrip=grip(true) R.rightGrip=grip(false)
- F:RegisterEvent("ADDON_LOADED")
+ 
  F:RegisterEvent("UI_SCALE_CHANGED")
  F:RegisterEvent("DISPLAY_SIZE_CHANGED")
  F:SetScript("OnEvent",function(self,event,name)
@@ -1856,7 +1870,7 @@ local function tipOpen(b,retry)
  if desc then GameTooltip:AddLine(desc,.95,.95,.95,true) end
  if R.activeLocale=="koKR" and R.barrow[D.encounter] and R.barrow[D.encounter][id] then
   local note=R.barrowNotes[id]
-  GameTooltip:AddLine("지하굴 공략 기술   ·   ID "..id,1,.78,.42,true)
+  GameTooltip:AddLine(L.BARROW_SKILL.."   ·   ID "..id,1,.78,.42,true)
   if note then GameTooltip:AddLine(note,1,.87,.66,true) end
  end
  if R.onyxia.active(D) and R.onyxia.notes[id] and (not GetLocale or GetLocale()=="koKR") then GameTooltip:AddLine(R.onyxia.notes[id],1,.78,.42,true) end
@@ -2725,7 +2739,7 @@ end
 do
  local titles={L.LOG_DATE,L.LOG_RAID,L.LOG_BOSS,L.LOG_RESULT,L.LOG_REMAIN,L.LOG_LENGTH,L.FIRST_DEATH,L.LOG_DEATHS}
  local edges={10,177,298,527,590,682,769,857,922}
- local zones={[249]="오닉시아의 둥지",[2981]="하이잘 정상",[3052]="지하굴"}
+ local zones={[249]=L.ONY_ZONE,[2981]=L.HYJAL_ZONE,[3052]=L.BARROW_ZONE}
  local function info(item)
   local d=item==logs[logIndex] and D or item.load()
   R.mergeSpiritDeaths(d)
@@ -2764,7 +2778,7 @@ do
    local result=title:match("처치$") or title:match("실패$")
    if result then title=title:sub(1,-#result-1):gsub("%s+$","") end
    local m=item.comparison or {"...","...","..."}
-   cells={item.listTime or item.file,z and z.name or zones[item.zone] or tostring(item.zone),title,
+   cells={item.listTime or item.file,zones[item.zone] or z and z.name or tostring(item.zone),title,
     result=="처치" and L.KILL or result and L.LOG_WIPE or "-",m[1],clock(item.duration),m[2],m[3]}
   end
   for k,f in ipairs(b.logFields) do
@@ -2863,6 +2877,7 @@ F:Hide()
 SLASH_REPULL1="/RR"
 SLASH_REPULL2="/repull"
 SlashCmdList.REPULL=function(msg)
+ if R.languageCommand(msg) then return end
  msg=(msg or ""):lower():match("^%s*(.-)%s*$")
  if msg=="modern" or msg=="classic" then R.setDesign(msg=="modern") return end
  if msg=="minimap" then R.toggleMini() return end
@@ -2964,3 +2979,13 @@ do
  launcher:SetScript("OnEvent",init)
 end
 
+
+F:GetScript("OnEvent")(F,"ADDON_LOADED","RePull")
+end
+local boot=CreateFrame("Frame")
+boot:RegisterEvent("ADDON_LOADED")
+boot:SetScript("OnEvent",function(self,_,name)
+ if name~="RePull" then return end
+ self:UnregisterEvent("ADDON_LOADED")
+ initialize()
+end)

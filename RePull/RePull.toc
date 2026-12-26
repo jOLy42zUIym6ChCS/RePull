@@ -1,12 +1,14 @@
 ## Interface: 16001
 ## IconTexture: Interface\AddOns\RePull\RePullIcon
 ## Title: RePull |cff66dfcdForever|r
-## Notes: /RR - 전투 복기와 사망 분석
-## Version: 0.9.11
-## SavedVariablesPerCharacter: RePullStartedLog, RePullScale, RePullMini, RePullDesign, RePullTextScale, RePullFont, RePullGrouping, RePullRosters
+## Notes: /RR - Raid replay and death analysis
+## Notes-koKR: /RR - 전투 복기와 사망 분석
+## Version: 0.9.12
+## SavedVariablesPerCharacter: RePullStartedLog, RePullScale, RePullMini, RePullDesign, RePullTextScale, RePullFont, RePullGrouping, RePullRosters, RePullLanguage
 ## OptionalDeps: DungeonNav, FontBridge, LibSharedMedia-3.0
 Locales\Config.lua
 Locales\koKR.lua
+Locales\enUS.lua
 Locales\Custom.lua
 Locales\Load.lua
 Hyjal.lua

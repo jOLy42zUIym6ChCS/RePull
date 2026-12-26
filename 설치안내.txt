@@ -1,5 +1,6 @@
-RePull 0.9.11   |   RePull Sync 0.3.3
-WoW Forever · Windows · 한국어
+RePull 0.9.12   |   RePull Sync 0.3.3
+WoW Forever · Windows · 한국어 / English
+설정 > 언어 또는 /RR en, /RR ko, /RR auto 로 변경합니다. 변경하면 UI가 다시 로드됩니다.
 
 처음 설치하기
 1. 와우를 종료한 뒤 RePull 폴더를 _forever_\Interface\AddOns에 복사하세요.
@@ -28,3 +29,5 @@ Windows 시작 시 실행은 선택 사항입니다. 실행 파일을 옮긴 경
 원본은 _forever_\Logs에 있고 최근 최대 30건의 완료된 지원 전투가 SyncData.lua에 저장됩니다.
 기록이 비어 있다면 고급 전투 기록 설정과 폴더를 먼저 확인하세요.
 이 배포본에는 전투 기록이 없습니다. 사용 후에는 캐릭터 정보가 포함될 수 있으니 설치된 폴더를 그대로 공유하지 마세요.
+
+

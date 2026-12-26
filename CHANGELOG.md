@@ -1,5 +1,10 @@
 # 변경 기록
 
+## RePull 0.9.12 · RePull Sync 0.3.3
+
+- 한국어와 영어 UI를 지원합니다. 설정에서 캐릭터별로 언어를 선택할 수 있습니다.
+- Choose English, Korean or Auto in Settings. Use /RR en, /RR ko or /RR auto before your first sync.
+
 ## RePull 0.9.11 · RePull Sync 0.3.3
 
 - 로그 선택 목록에서 보스 잔여 HP, 전투 시간, 첫 사망 시각과 사망 횟수를 비교할 수 있습니다.

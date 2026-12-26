@@ -47,6 +47,13 @@ function R.resolveSpec(d,p)
    if image and image~=0 then icon=image end
   end
  end
+ if R.activeLocale=="enUS" or R.activeLocale=="enGB" then
+  name=({[71]="Arms",[72]="Fury",[73]="Protection",[65]="Holy",[66]="Protection",[70]="Retribution",
+   [102]="Balance",[103]="Feral",[105]="Restoration",[62]="Arcane",[63]="Fire",[64]="Frost",
+   [256]="Discipline",[257]="Holy",[258]="Shadow",[262]="Elemental",[263]="Enhancement",[264]="Restoration",
+   [265]="Affliction",[266]="Demonology",[267]="Destruction",[259]="Assassination",[260]="Combat",[261]="Subtlety",
+   [253]="Beast Mastery",[254]="Marksmanship",[255]="Survival"})[chosen[1]] or name
+ end
  p.specIcon=icon
  p.specLabel=name..(estimated and (" ("..R.L.ESTIMATED..")") or "")
 end

@@ -1,9 +1,11 @@
 local _, R = ...
 local base = assert(R.localePacks.koKR, "RePull: koKR")
-local code = R.preferredLocale
+function R.loadLocale()
+local code = RePullLanguage or R.preferredLocale
 if not code or code == "auto" then code = GetLocale and GetLocale() or "koKR" end
+if not R.localePacks[code] then code="enUS" end
 local pack = R.localePacks[code]
-local L = {}
+local L = R.L or {}
 local function formats(text)
  local parts={}
  for f in text:gsub("%%%%",""):gmatch("%%[%d%.]*[sdf]") do parts[#parts+1]=f end
@@ -17,6 +19,19 @@ for k,source in pairs(base) do
 end
 R.L=L
 R.activeLocale=pack and code or "koKR"
+end
+R.loadLocale()
+local L=R.L
+function R.languageCommand(msg)
+ local code=({en="enUS",ko="koKR",auto="auto"})[(msg or ""):lower():match("^%s*(.-)%s*$")]
+ if not code then return false end
+ if InCombatLockdown and InCombatLockdown() then print(L.COMBAT_LOCK) return true end
+ if (RePullLanguage or "auto")~=code then
+  RePullLanguage=code
+  if ReloadUI then ReloadUI() else C_UI.Reload() end
+ end
+ return true
+end
 -- v0.6 분석기의 고정 문자열은 입력 형식입니다. 화면에 출력할 때만 번역합니다.
 local words={
  ["시전 시작"]="CAST_START",["시전 성공"]="CAST_OK",["시전 실패"]="CAST_FAIL",
@@ -42,6 +57,7 @@ function R.encounterTitle(s)
 end
 function R.reportText(s)
  if R.activeLocale=="koKR" then return s end
+ s=s:gsub("근접 공격",L.MELEE_ATTACK):gsub("미확인",L.UNKNOWN)
  local h,d,n=s:match("^(.-)%s+/%s+(%d+)초%s+/%s+사망 (%d+)회$")
  if h then return string.format(L.REPORT_TOTAL,R.encounterTitle(h),d,n) end
  local t,p=s:match("^첫 사망%s+([%d.]+)초%s+(.+)$")
