@@ -2,7 +2,7 @@
 ## IconTexture: Interface\AddOns\RePull\RePullIcon
 ## Title: RePull |cff66dfcdForever|r
 ## Notes: /RR - 전투 복기와 사망 분석
-## Version: 0.9.10
+## Version: 0.9.11
 ## SavedVariablesPerCharacter: RePullStartedLog, RePullScale, RePullMini, RePullDesign, RePullTextScale, RePullFont, RePullGrouping, RePullRosters
 ## OptionalDeps: DungeonNav, FontBridge, LibSharedMedia-3.0
 Locales\Config.lua

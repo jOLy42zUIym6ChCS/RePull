@@ -2,6 +2,8 @@
 local _, R = ...
 local code = "koKR"
 R.localePacks[code] = {
+    LOG_DATE="전투 시작", LOG_RAID="공격대", LOG_BOSS="보스", LOG_RESULT="결과",
+    LOG_REMAIN="잔여 HP", LOG_LENGTH="전투 시간", LOG_DEATHS="사망 수", LOG_WIPE="실패",
 
     -- 메뉴 및 재생
     ADVANCED_FAILED = "RePull | 고급 전투 기록 설정을 확인해 주세요.",

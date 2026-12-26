@@ -164,7 +164,7 @@ function skin.header()
  skin.title:SetFrameLevel(F:GetFrameLevel()+4) skin.title:EnableMouse(false)
  skin.icon(skin.title,skin.logo,14,4,24)
  local brand=label(skin.title,44,4,80,24,"RePull","GameFontNormalLarge")
- local v=label(skin.title,128,4,82,24,"v0.9.10","GameFontHighlightSmall")
+ local v=label(skin.title,128,4,82,24,"v0.9.11","GameFontHighlightSmall")
  v:SetTextColor(.64,.59,.51)
  skin.watch(function(m) brand:SetText(m and "|cff51ecd0RePull|r" or "|cfff1e9d9RePull|r") end)
 end
@@ -692,10 +692,10 @@ do
  end)
 end
 local tabs={}
-for n,s in ipairs({L.REPLAY,L.TIMELINE,L.SUMMARY}) do
- local i=n>2 and n+1 or n
- tabs[i]=button(F,54+(n-1)*121,39,117,30,s,function() R.manual=false tab=i if i==4 then playing=false end offset=0 refresh() end)
- skin.decorate(tabs[i],117,30,skin.icons[i],true)
+for n,s in ipairs({L.REPLAY,L.SUMMARY}) do
+ local i=n==1 and 1 or 4
+ tabs[i]=button(F,54+(n-1)*161,39,157,30,s,function() R.manual=false tab=i if i==4 then playing=false end offset=0 refresh() end)
+ skin.decorate(tabs[i],157,30,skin.icons[i],true)
 end
 do
  local width,scale=982,1
@@ -1314,7 +1314,7 @@ local function renderTeam(height)
     end
    end
    local picked=selected and i==sel
-   b.edge:SetShown(picked)
+   b.edge:SetShown(picked) R.targetState(b,q,0,7)
    fitName(b.txt,short(q),nameW,picked)
    local fraction,txt=hpAt(q)
    if compact and rez>0 then txt="|cff68e0ab+"..rez.."|r "..txt end
@@ -1558,8 +1558,8 @@ local function hoverRange()
  if e.details and found.phase==2 then GameTooltip:AddLine(e.details,1,.75,.68,true) end
  GameTooltip:Show()
 end
-local dpsBtn=button(F,417,39,117,30,L.DPS_TAB,function() tab=8 playing=false refresh() end)
-skin.decorate(dpsBtn,117,30,skin.icons[6],true)
+local dpsBtn=button(F,376,39,157,30,L.DPS_TAB,function() tab=8 playing=false refresh() end)
+skin.decorate(dpsBtn,157,30,skin.icons[6],true)
 
 prepareRanges()
 
@@ -1821,26 +1821,6 @@ end
 
 prepareTargets()
 
-local lanes={}
-local function bindLanes()
-for j=#lanes,1,-1 do lanes[j]=nil end
-for _,i in ipairs(R.bosses) do lanes[#lanes+1]={person=i,bossTrack=true} lanes[#lanes+1]={person=i,targets=true} end
-for i,p in ipairs(people) do
- if not p.boss then lanes[#lanes+1]={person=i} end
- if not p.boss then lanes[#lanes+1]={person=i,hits=p.hits or {}} end
- local groups={}
- for _,a in ipairs(p.auras or {}) do
-  local key=a[3]..":"..a[6]
-  if not groups[key] then
-   groups[key]={person=i,name=a[4],segments={}}
-   lanes[#lanes+1]=groups[key]
-  end
-  local g=groups[key].segments
-  g[#g+1]=a
- end
-end
-end
-bindLanes()
 local hovered
 local function tipClose(b)
  if hovered==b then
@@ -2214,8 +2194,8 @@ do
  track:SetScript("OnMouseUp",stop)
  track:SetScript("OnHide",stop)
  return function(count,limit)
-  length=dps and 420 or limit*24 maximum=count-limit
-  local visible=(dps and tab==8 or not dps and (tab==6 or tab==2 or tab==4)) and maximum>0
+  length=dps and 420 or 576 maximum=count-limit
+  local visible=(dps and tab==8 or not dps and (tab==6 or tab==4)) and maximum>0
   track:SetShown(visible)
   if not visible then stop() return end
   track:SetHeight(length) rail:SetHeight(length)
@@ -2443,15 +2423,11 @@ table.insert(skin.footer,stamp)
 local lastDeath=0
 local function deathStart(at) return math.max(0,at-3) end
 local function jumpDeath(n)
- local timeline=tab==2
  local fall=D.falls[n] if not fall then return end
  for k,p in ipairs(people) do
   if p.name==fall[2] then
-   sel=k selected=true tab=timeline and 2 or 1 playing=false
+   sel=k selected=true tab=1 playing=false
    offset=0
-   if timeline then
-    for j,lane in ipairs(lanes) do if lane.person==k then offset=math.max(0,j-2) break end end
-   end
    seek(deathStart(fall[1])) lastDeath=n return
   end
  end
@@ -2578,7 +2554,7 @@ chooseLog=function(k)
  D=nextData R.data=D people=D.people logIndex=k
  R.extra=nil R.otherActions=false selected=false sel=1 t=0 playing=false tab=1 offset=0
  headline:SetText(R.encounterTitle(logs[k].title)) mode="auto" mapID=nil map.lastHeight=nil
- bounds() setRadius() bindMarkers() bindTeam() bindActions() prepareRanges() prepareTargets() bindLanes() bindDeaths() prepareUnits() resetStats() lastDeath=0
+ bounds() setRadius() bindMarkers() bindTeam() bindActions() prepareRanges() prepareTargets() bindDeaths() prepareUnits() resetStats() lastDeath=0
  pcall(drawMap) refresh()
 end
 local function scrub() local x=GetCursorPosition() seek((x/bar:GetEffectiveScale()-bar:GetLeft())/946*D.duration) end
@@ -2643,7 +2619,45 @@ local function refreshSelection(p,open)
  end
 end
 
+function R.targetCorners(b,pad,length)
+ local frame=CreateFrame("Frame",nil,b)
+ frame:EnableMouse(false)
+ frame:SetPoint("TOPLEFT",b,"TOPLEFT",-pad,pad)
+ frame:SetPoint("BOTTOMRIGHT",b,"BOTTOMRIGHT",pad,-pad)
+ for _,corner in ipairs({"TOPLEFT","TOPRIGHT","BOTTOMLEFT","BOTTOMRIGHT"}) do
+  for _,horizontal in ipairs({true,false}) do
+   for layer=0,1 do
+    local tex=frame:CreateTexture(nil,"OVERLAY",nil,layer)
+    local thick=4-2*layer
+    tex:SetSize(horizontal and length-layer or thick,horizontal and thick or length-layer)
+    tex:SetPoint(corner,frame,corner,corner:find("LEFT") and layer or -layer,corner:find("TOP") and -layer or layer)
+    if layer==0 then tex:SetColorTexture(.12,.04,.01,.96)
+    else tex:SetColorTexture(1,.39,.06,1) end
+   end
+  end
+ end
+ frame:Hide()
+ return frame
+end
+function R.targetState(b,q,pad,len)
+ local on=q.focusedByBoss and not deathAt(q,t)
+ if on and not b.targetCorners then b.targetCorners=R.targetCorners(b,pad,len) end
+ if b.targetCorners then b.targetCorners:SetShown(not not on) end
+end
 local function refreshRoster(height)
+ if tab==1 then
+  for _,q in ipairs(people) do q.focusedByBoss=nil end
+  for _,i in ipairs(R.bosses) do
+   local boss=people[i]
+   local who=recentTarget(boss)
+   if who~="" and not (boss.ended and t>=boss.ended) then
+    for _,q in ipairs(people) do
+     if not q.boss and (q.name==who or short(q)==who) then q.focusedByBoss=true break end
+    end
+   end
+  end
+ end
+
  leader:SetShown(#R.bosses==1 and tab==1)
  if bossIndex and tab==1 then
   local unit=people[bossIndex]
@@ -2692,7 +2706,7 @@ local function refreshMap(height)
       for _,icon in ipairs(q.icons or {}) do icon:Hide() end
      else showBossSpells(b,l,u,height) end
     else
-     b.pick:SetShown(selected and sel==i)
+     b.pick:SetShown(selected and sel==i) R.targetState(b,q,2,10)
      showHit(b,q)
      local dead=deathAt(q,t)~=nil
      b:SetAlpha(uncertain and .64 or 1)
@@ -2704,62 +2718,104 @@ local function refreshMap(height)
   end
 
  else
-  status:SetText(tab==2 and L.DAMAGE_TIP or "")
+  status:SetText("")
+ end
+end
+
+do
+ local titles={L.LOG_DATE,L.LOG_RAID,L.LOG_BOSS,L.LOG_RESULT,L.LOG_REMAIN,L.LOG_LENGTH,L.FIRST_DEATH,L.LOG_DEATHS}
+ local edges={10,177,298,527,590,682,769,857,922}
+ local zones={[249]="오닉시아의 둥지",[2981]="하이잘 정상",[3052]="지하굴"}
+ local function info(item)
+  local d=item==logs[logIndex] and D or item.load()
+  R.mergeSpiritDeaths(d)
+  if d~=D then splitBosses(d) end
+  local hp,first,total,maximum,count,known="-",nil,0,0,0,0
+  for _,p in ipairs(d.people) do
+   if p.boss then
+    count=count+1
+    for n=#p.points,1,-1 do
+     local pt=p.points[n]
+     if pt[5] and pt[5]>0 and pt[4] and pt[4]>=0 then
+      total=total+math.min(pt[4],pt[5]) maximum=maximum+pt[5] known=known+1 break
+     end
+    end
+   end
+  end
+  if d.killed or item.title:match("처치$") then hp="0%"
+  elseif count==known and maximum>0 then hp=string.format("%.1f%%",100*total/maximum) end
+  for _,v in ipairs(d.falls) do if not first or v[1]<first then first=v[1] end end
+  return {hp,first and clock(first) or "-",tostring(#d.falls)}
+ end
+ function R.paintLog(b,item)
+  if not b.logFields then
+   b.logFields={}
+   for k=1,8 do
+    local f=label(b,edges[k],0,edges[k+1]-edges[k]-8,23,"")
+    f:SetJustifyH(k>=5 and "RIGHT" or k==4 and "CENTER" or "LEFT")
+    b.logFields[k]=f
+   end
+  end
+  b.txt:Hide()
+  local cells=titles
+  if item then
+   local z=DungeonNavData and DungeonNavData[item.zone]
+   local title=item.title:gsub("^%d%d:%d%d:%d%d%s*","")
+   local result=title:match("처치$") or title:match("실패$")
+   if result then title=title:sub(1,-#result-1):gsub("%s+$","") end
+   local m=item.comparison or {"...","...","..."}
+   cells={item.listTime or item.file,z and z.name or zones[item.zone] or tostring(item.zone),title,
+    result=="처치" and L.KILL or result and L.LOG_WIPE or "-",m[1],clock(item.duration),m[2],m[3]}
+  end
+  for k,f in ipairs(b.logFields) do
+   f:Show()
+   if k<=3 then fitName(f,cells[k],edges[k+1]-edges[k]-8,not item)
+   else
+    local color=not item and "|cffffdb78" or k==4 and (cells[k]==L.KILL and "|cff73dbad" or "|cffff8876") or "|cfff3eee5"
+    f:SetText(color..cells[k].."|r")
+   end
+  end
+ end
+ function R.fillLog()
+  for i=2,24 do
+   local item=logs[offset+i-1]
+   if not item then break end
+   if not item.comparison then
+    local ok,v=pcall(info,item)
+    item.comparison=ok and v or {"-","-","-"}
+    R.paintLog(rows[i],item)
+    return
+   end
+  end
  end
 end
 
 local function refreshRows()
  if tab==6 then status:SetText(string.format(L.LOG_COUNT,#logs)) end
  if tab==8 then status:SetText(L.INTERVAL_HINT) end
- local list=tab==8 and {} or tab==6 and logs or tab==2 and lanes or D.summary
- local limit=(tab==6 or tab==4) and 24 or 15
+ local list=tab==8 and {} or tab==6 and logs or D.summary
+ local limit=tab==6 and 23 or 24
  offset=math.min(offset,math.max(0,#list-limit))
  R.syncLogScroll(#list,limit)
- local width=(tab==6 or tab==2 or tab==4) and #list>limit and 922 or 938
+ local width=(tab==6 or tab==4) and #list>limit and 922 or 938
  for i,b in ipairs(rows) do
-  local j=i+offset local item=i<=limit and list[j] or nil
+  local j=i+offset-(tab==6 and 1 or 0)
+  local header=tab==6 and i==1
+  local item=header and true or list[j]
+  if b.logFields and tab~=6 then for _,f in ipairs(b.logFields) do f:Hide() end end
   if b.listWidth~=width then b:SetWidth(width) b.bg:SetWidth(width) b.listWidth=width end
   b:SetShown(tab~=1 and item~=nil)
   if tab~=1 and item then
    showColumns(b,tab==4 and D.columns[j] or nil)
-   b.mid:SetShown(tab==2) active(b,(tab==2 and item.person==sel) or (tab==6 and j==logIndex)) b.fn=nil
-   for _,v in ipairs(b.damage) do v:Hide() end
-   if b.targets then for _,v in ipairs(b.targets) do v:Hide() end end
-   if tab==2 and item.segments then
-    tipSet(b,"aura",item.segments[math.max(1,index(item.segments,t))],item.person)
-   else
-    for _,v in ipairs(b.bars) do v:Hide() end
-    if tab==4 and D.summaryTips[j] then tipSet(b,"spell",D.summaryTips[j]) else tipSet(b,nil,nil) end
-   end
-   b.txt:SetWidth(tab==2 and 138 or width-6)
-   if tab==2 then
-    local person=people[item.person]
-    b.fn=function() selectPerson(item.person) end
-    if item.targets then
-     fitName(b.txt,#R.bosses>1 and (person.name.." · "..L.TARGET) or L.BOSS_TARGET,135,false)
-     for _,ic in ipairs(b.icons) do ic:Hide() end
-     drawTargets(b,person.targets)
-    elseif item.hits then
-     for _,ic in ipairs(b.icons) do ic:Hide() end
-     b.txt:SetText("|cffff937e  "..short(person)..(" · "..L.TAKEN.."|r"))
-     incoming(b,b.damage,item.person,535,39,9.5,1,21)
-    elseif item.segments then
-     b.txt:SetText("|cffff9585  "..short(person).." · "..item.name.."|r")
-     for _,ic in ipairs(b.icons) do ic:Hide() end
-     auraLane(b,item)
-    else
-     fitName(b.txt,short(person),135,false)
-    sequence(b,b.icons,person,535,39,19,10,1)
+   b.mid:Hide() active(b,tab==6 and not header and j==logIndex) b.fn=nil
+   b.txt:SetWidth(width-6)
+   if tab==6 then
+    tipSet(b,nil,nil)
+    if header then R.paintLog(b,nil) else
+     R.paintLog(b,item) b.fn=function() chooseLog(j) end
     end
    else
-    for _,ic in ipairs(b.icons) do ic:Hide() end
-    if tab==6 then
-     local z=DungeonNavData and DungeonNavData[item.zone]
-     local title=R.encounterTitle(item.title)
-     if item.listTime then title=title:gsub("^%d%d:%d%d:%d%d%s*","") end
-     b.txt:SetText("  "..(item.listTime or item.file).."    |    "..(z and z.name or tostring(item.zone)).."    |    "..title.."    "..clock(item.duration))
-     b.fn=function() chooseLog(j) end
-    else
+    if D.summaryTips[j] then tipSet(b,"spell",D.summaryTips[j]) else tipSet(b,nil,nil) end
     local isAura=item:find("디버프") or item:find("직전 제거") or item:find("사망 시 유지")
     item=R.reportText(item)
     local tip=tab==4 and D.summaryTips[j]
@@ -2769,7 +2825,6 @@ local function refreshRows()
      item=item:sub(1,at-1).."|T"..tex..":18:18:0:0|t "..item:sub(at)
     end
     b.txt:SetText(isAura and "|cffffac87  "..item.."|r" or "  "..item)
-    end
    end
   end
  end
@@ -2785,7 +2840,7 @@ refresh=function()
  if tab==8 then showStats() else R.dpsScroll:Hide() end
  local fullList=tab==4 or tab==6 or tab==8
  if selected or tab~=1 then R.extra=nil end
- local open=R.extra~=nil or selected and (tab==1 or tab==2)
+ local open=R.extra~=nil or selected and tab==1
  local height=open and 370 or 478
  if tab==1 then
   area:SetHeight(height) map:SetHeight(height)
@@ -2799,6 +2854,7 @@ refresh=function()
 end
 local dt,hoverTime=0,0
 F:SetScript("OnUpdate",function(_,elapsed)
+ if tab==6 then R.fillLog() end
  hoverTime=hoverTime+elapsed if hoverTime>.08 then hoverTime=0 hoverRange() end
  if playing then dt=dt+elapsed if dt>=.033 then t=math.min(t+dt*rate,D.duration) dt=0 if t>=D.duration then playing=false end refresh() end end
 end)
@@ -2816,7 +2872,7 @@ SlashCmdList.REPULL=function(msg)
  mapID=tonumber(msg) or (msg=="map" and C_Map.GetBestMapForUnit("player")) or nil
  pcall(drawMap) F:Show() refresh()
 end
-R.check={dpsBtn=dpsBtn,stats=stats,calculate=calculate,jumpDeath=jumpDeath,extras=nonplayers,ranges=ranges,targets=targets,bossIcons=bossIcons,map=map,leader=leader,zoomAt=zoomAt,xy=xy,hits=hitPool,chooseLog=chooseLog,melee=melee,healthRows=healthRows,roster=roster,raidTiles=raidTiles,effects=effects,strip=strip,lanes=lanes,seek=seek,pos=pos,choose=selectPerson,tabs=tabs,markers=markers,pool=pool,rows=rows}
+R.check={dpsBtn=dpsBtn,stats=stats,calculate=calculate,jumpDeath=jumpDeath,extras=nonplayers,ranges=ranges,targets=targets,bossIcons=bossIcons,map=map,leader=leader,zoomAt=zoomAt,xy=xy,hits=hitPool,chooseLog=chooseLog,melee=melee,healthRows=healthRows,roster=roster,raidTiles=raidTiles,effects=effects,strip=strip,seek=seek,pos=pos,choose=selectPerson,tabs=tabs,markers=markers,pool=pool,rows=rows}
 -- Launcher uses the shared broker when available and also works standalone.
 do
  local name="RePull"
