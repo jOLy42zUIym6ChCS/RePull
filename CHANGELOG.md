@@ -1,5 +1,10 @@
 # 변경 기록
 
+## RePull 0.9.12 · RePull Sync 0.3.4
+
+- Sync 창, 트레이, 알림, 오버레이에 한국어와 영어 선택을 추가했습니다.
+- Choose Auto, Korean or English in Sync. The language preference is saved independently of WoW.
+
 ## RePull 0.9.12 · RePull Sync 0.3.3
 
 - 한국어와 영어 UI를 지원합니다. 설정에서 캐릭터별로 언어를 선택할 수 있습니다.

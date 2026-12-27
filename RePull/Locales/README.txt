@@ -42,3 +42,26 @@ RePull.toc에서 Locales\Custom.lua 다음, Locales\Load.lua 앞에 추가 파�
 분석기 EXE 자체의 메뉴, 원본 로그, 다른 언어 로그의 직업 판별은 이 번역 파일의 범위 밖입니다.
 분석기가 Report.lua를 다시 생성해도 번역 파일은 유지됩니다.
 애드온 전체를 교체하기 전에는 Custom.lua와 별도로 추가한 파일을 백업하세요.
+
+English translation guide · RePull 0.9.12
+
+The addon and the Windows app use independent language settings.
+In WoW, select Settings > Language or use /RR auto, /RR ko or /RR en.
+Auto follows WoW and falls back to English for unsupported clients.
+In RePull Sync 0.3.4, use the dropdown at the top. Auto follows Windows.
+Changes in Sync take effect immediately and are saved for this Windows user.
+
+Adding a WoW translation
+1. Back up Custom.lua. Copy koKR.lua into Custom.lua and change local code
+   from "koKR" to the target WoW locale, for example "frFR".
+2. Translate only the text on the right. Keep the keys, quotes, punctuation
+   required by Lua, and the order and type of placeholders such as %s, %d,
+   %.2f and %.3f. Use %% for a literal percent sign in a formatted string.
+3. Save as UTF-8. Missing or invalid strings fall back to Korean.
+4. Select Auto on the target client and run /reload. Check buttons, tooltips,
+   combat summaries and the log list at different UI scales.
+5. For more languages, add separate files after Custom.lua and before
+   Load.lua in RePull.toc, then restart WoW. Keep backups before updating.
+
+Spell and NPC names can come from the game or log. Do not translate stored
+combat events or edit SyncData.lua. Windows UI strings are in RePullSync/Language.cs.

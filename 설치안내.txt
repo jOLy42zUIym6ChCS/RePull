@@ -1,6 +1,7 @@
-RePull 0.9.12   |   RePull Sync 0.3.3
+RePull 0.9.12   |   RePull Sync 0.3.4
 WoW Forever · Windows · 한국어 / English
-설정 > 언어 또는 /RR en, /RR ko, /RR auto 로 변경합니다. 변경하면 UI가 다시 로드됩니다.
+Sync 상단에서 자동(Windows 표시 언어), 한국어, English를 선택하면 즉시 적용됩니다.
+게임 내 언어는 별도로 설정합니다. 설정 > 언어 또는 /RR en, /RR ko, /RR auto 로 변경합니다. 변경하면 UI가 다시 로드됩니다.
 
 처음 설치하기
 1. 와우를 종료한 뒤 RePull 폴더를 _forever_\Interface\AddOns에 복사하세요.

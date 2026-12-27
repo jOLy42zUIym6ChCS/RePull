@@ -145,7 +145,7 @@ partial class Sync : Form {
    if(complete)break;
   }
   if(e.tail!=null&&!shared)return null;
-  if(!complete||parser.fights.Count!=1)throw new IOException("전투 기록이 변경됐습니다. 다시 동기화하세요.");
+  if(!complete||parser.fights.Count!=1)throw new IOException(T("전투 기록이 변경됐습니다. 다시 동기화하세요."));
   converted++;
   var f=parser.fights[0];
   if(f.encounter==251084)f.encounter=1084;
@@ -159,8 +159,8 @@ partial class Sync : Form {
  }
  List<Battle> Run(string root,bool force,out string message){
   Thread.CurrentThread.CurrentCulture=CultureInfo.InvariantCulture;
-  if(!Valid(root))throw new IOException("Logs 폴더와 Interface\\AddOns\\RePull 설치를 확인하세요.");
-  message="";
+  if(!Valid(root))throw new IOException(T("Logs 폴더와 Interface\\AddOns\\RePull 설치를 확인하세요."));
+  savedFight=false;message="";
   var next=new Dictionary<string,LogCursor>(StringComparer.OrdinalIgnoreCase);
   foreach(var f in Files(root)){
    byte unused;
@@ -198,7 +198,7 @@ partial class Sync : Form {
    if(list.Count==30)break;
   }
   entries=entries.Take(30).ToList();
-  if(list.Count==0){cache=next;selected=entries;message="완료된 고급 전투 기록이 없습니다. 기존 데이터 유지";return list;}
+  if(list.Count==0){cache=next;selected=entries;message=T("완료된 고급 전투 기록이 없습니다. 기존 데이터 유지");return list;}
   var sb=new StringBuilder(Header+"\nlocal _,R=...\nlocal previous=R.logs or {}\nR.logs={} R.metrics=R.metrics or {}\n");
   foreach(var b in list)sb.Append(b.body);
   sb.Append(@"local known={}
@@ -214,24 +214,24 @@ R.data=R.logs[1].load()
   string path=Path.Combine(Addon(root),"SyncData.lua"),toc=Toc(root);
   string manifest=File.ReadAllText(toc,Utf);
   var lines=manifest.Split('\n').Select(x=>x.Trim()).ToArray();
-  if(!lines.Contains("RePull.lua")||!lines.Contains("Names.lua"))throw new IOException("지원하지 않는 RePull 설치입니다.");
+  if(!lines.Contains("RePull.lua")||!lines.Contains("Names.lua"))throw new IOException(T("지원하지 않는 RePull 설치입니다."));
   bool register=!lines.Contains("SyncData.lua");
   string old=File.Exists(path)?File.ReadAllText(path,Utf):"";
-  if(old.Length>0&&!old.StartsWith(Header,StringComparison.Ordinal)&&!old.StartsWith("-- RePull Sync 0.1",StringComparison.Ordinal))throw new IOException("기존 SyncData.lua가 다른 형식입니다. 원본을 보존했습니다.");
+  if(old.Length>0&&!old.StartsWith(Header,StringComparison.Ordinal)&&!old.StartsWith("-- RePull Sync 0.1",StringComparison.Ordinal))throw new IOException(T("기존 SyncData.lua가 다른 형식입니다. 원본을 보존했습니다."));
   string generated=sb.ToString();
   if(generated!=old)Save(path,generated);
   if(register){
-   if(File.ReadAllText(toc,Utf)!=manifest)throw new IOException("애드온이 변경되었습니다. 다시 시도하세요.");
+   if(File.ReadAllText(toc,Utf)!=manifest)throw new IOException(T("애드온이 변경되었습니다. 다시 시도하세요."));
    Save(toc,manifest.Insert(manifest.IndexOf("Names.lua",StringComparison.Ordinal),"SyncData.lua\r\n"));
   }
-  message=register?"첫 연결 완료 · 와우를 다시 시작하세요":generated!=old?"동기화 완료 · 게임에서 /reload 후 /RR":"최신 상태 · 변경 없음";
+  savedFight=!register && generated!=old;message=register?T("첫 연결 완료 · 와우를 다시 시작하세요"):generated!=old?T("동기화 완료 · 게임에서 /reload 후 /RR"):T("최신 상태 · 변경 없음");
 
   foreach(var oldEntry in selected)if(!entries.Contains(oldEntry))oldEntry.value=null;
   cache=next;selected=entries;return list;
  }
  readonly Color gold=Color.FromArgb(232,187,105),muted=Color.FromArgb(182,175,161),card=Color.FromArgb(34,31,27);
  Button sync,browse;CheckBox auto;Label status,location,count;ListView table;
- NotifyIcon tray; bool busy;
+ NotifyIcon tray; bool busy,savedFight;
  T Put<T>(T c,string text,int x,int y,int w,int h) where T:Control{
   c.Text=text;c.SetBounds(x,y,w,h);c.ForeColor=ForeColor;Controls.Add(c);return c;
  }
@@ -268,7 +268,7 @@ R.data=R.logs[1].load()
    if(now>=nextProbe){
     nextProbe=now.AddSeconds(2);
     if(!Running(location.Text)){
-     mode.Text="와우 실행 대기 중";
+     mode.Text=T("와우 실행 대기 중");
      if(watcher!=null){StopWatch();auditAll=true;}
      return;
     }
@@ -280,7 +280,7 @@ R.data=R.logs[1].load()
      watcher.Error+=delegate{Interlocked.Exchange(ref failed,1);Interlocked.Exchange(ref dirty,1);};
      watcher.EnableRaisingEvents=true;
      nextAudit=DateTime.MinValue;
-     mode.Text="와우 실행 중  ·  로그 감시 중";
+     mode.Text=T("와우 실행 중  ·  로그 감시 중");
      Interlocked.Exchange(ref dirty,1);
     }
    }
@@ -291,87 +291,89 @@ R.data=R.logs[1].load()
  }
  async void Start(bool force){
   if(busy)return;
-  busy=true;auto.Enabled=sync.Enabled=browse.Enabled=false;
+  busy=true;language.Enabled=auto.Enabled=sync.Enabled=browse.Enabled=false;
   string root=location.Text,msg="";
   bool notify=!force&&cache.Count>0;
-  if(force)status.Text="전투 기록 확인 중…";
+  if(force)status.Text=T("전투 기록 확인 중…");
   try{
    var list=await Task.Run(()=>Run(root,force,out msg));
    if(list==null)return;
    table.Items.Clear();
    foreach(var b in list){
     var row=new ListViewItem(b.date.ToString("MM.dd   HH:mm:ss"));
-    row.SubItems.Add(b.label.Substring(8).Trim());row.SubItems.Add(TimeSpan.FromSeconds(b.seconds).ToString(@"mm\:ss"));
+    row.Tag=b.label;row.SubItems.Add(FightLabel(b.label));row.SubItems.Add(TimeSpan.FromSeconds(b.seconds).ToString(@"mm\:ss"));
     row.ForeColor=b.label.EndsWith("처치")?Color.FromArgb(129,221,184):ForeColor;
     table.Items.Add(row);
    }
-   if(notify&&msg.StartsWith("동기화 완료")&&tray.Visible&&list.Count>0){
-    if(overlayOn)DisplayToast(corner,horizontal,vertical,seconds,list[0].label.Substring(8).Trim()+" · 저장 완료");
-    else if(!Visible)tray.ShowBalloonTip(3000,"RePull Sync","전투 기록 저장 완료 · /reload 후 /RR",ToolTipIcon.Info);
+   if(notify&&savedFight&&tray.Visible&&list.Count>0){
+    if(overlayOn)DisplayToast(corner,horizontal,vertical,seconds,FightLabel(list[0].label)+T(" · 저장 완료"));
+    else if(!Visible)tray.ShowBalloonTip(3000,"RePull Sync",T("전투 기록 저장 완료 · /reload 후 /RR"),ToolTipIcon.Info);
    }
-   count.Text="최근 전투    "+list.Count+" / 30";
+   count.Text=T("최근 전투    ")+list.Count+" / 30";
    status.Text=msg+"    "+DateTime.Now.ToString("HH:mm:ss");
   }catch(Exception ex){
-   auto.Checked=false;status.Text="동기화 중단 · 폴더 및 쓰기 권한을 확인하세요.";
+   auto.Checked=false;status.Text=T("동기화 중단 · 폴더 및 쓰기 권한을 확인하세요.");
    if(!Visible)tray.ShowBalloonTip(3000,"RePull Sync",ex.Message,ToolTipIcon.Warning);
    else MessageBox.Show(this,ex.Message,"RePull Sync",MessageBoxButtons.OK,MessageBoxIcon.Warning);
-  }finally{busy=false;auto.Enabled=sync.Enabled=browse.Enabled=true;if(quit)Close();}
+  }finally{busy=false;language.Enabled=auto.Enabled=sync.Enabled=browse.Enabled=true;if(quit)Close();}
  }
  public Sync(){
-  Font=new Font("Malgun Gothic",10);Text="RePull Sync 0.3.3";Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);ClientSize=new Size(720,570);
+  Font=new Font("Malgun Gothic",10);Text="RePull Sync 0.3.4";Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);ClientSize=new Size(720,570);
   FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   BackColor=Color.FromArgb(18,17,15);ForeColor=Color.FromArgb(245,240,224);
-  var title=Put(new Label(),"RePull Sync",26,19,330,44);title.Font=new Font(Font.FontFamily,21,FontStyle.Bold);title.ForeColor=gold;
-  auto=Put(new CheckBox(),"와우 실행 중에만 로그 감지",445,24,250,32);
-  Put(mode,"수동 모드",359,78,333,24).ForeColor=gold; mode.TextAlign=ContentAlignment.TopRight;
-  Put(new Label(),"와우 설치 폴더",28,78,300,24).ForeColor=muted;
+  var title=Put(new Label(),"RePull Sync",26,19,205,44);title.Font=new Font(Font.FontFamily,21,FontStyle.Bold);title.ForeColor=gold;
+  language=Put(new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList},"",244,25,156,32);
+  auto=Put(new CheckBox(),T("와우 실행 중에만 로그 감지"),420,24,285,32);
+  Put(mode,T("수동 모드"),359,78,333,24).ForeColor=gold; mode.TextAlign=ContentAlignment.TopRight;
+  Put(new Label(),T("와우 설치 폴더"),28,78,300,24).ForeColor=muted;
   location=Put(new Label(),"",28,104,534,36);location.AutoEllipsis=true;location.BackColor=card;location.TextAlign=ContentAlignment.MiddleLeft;
   string root=FindRoot(AppDomain.CurrentDomain.BaseDirectory);
   if(root=="")root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),"World of Warcraft","_forever_");
-  location.Text=Valid(root)?root:"_forever_ 폴더를 선택하세요";
-  browse=Btn("폴더 선택",570,104,122);
+  location.Text=Valid(root)?root:T("_forever_ 폴더를 선택하세요");
+  browse=Btn(T("폴더 선택"),570,104,122);
   browse.Click+=delegate{
    using(var dlg=new FolderBrowserDialog()){
-    dlg.Description="와우 _forever_ 또는 설치된 RePull 폴더를 선택하세요.";
+    dlg.Description=T("와우 _forever_ 또는 설치된 RePull 폴더를 선택하세요.");
     if(dlg.ShowDialog()!=DialogResult.OK)return;
     var path=FindRoot(dlg.SelectedPath);
-    if(path==""){status.Text="Logs와 RePull이 있는 와우 폴더를 선택하세요.";return;}
-    auto.Checked=false;location.Text=path;cache.Clear();selected.Clear();table.Items.Clear();count.Text="최근 전투";status.Text="동기화할 준비가 됐습니다.";
+    if(path==""){status.Text=T("Logs와 RePull이 있는 와우 폴더를 선택하세요.");return;}
+    auto.Checked=false;location.Text=path;cache.Clear();selected.Clear();table.Items.Clear();count.Text=T("최근 전투");status.Text=T("동기화할 준비가 됐습니다.");
    }
   };
-  count=Put(new Label(),"최근 전투",28,162,380,25);count.ForeColor=gold;
-  Put(new Label(),"완료된 고급 기록만 표시",505,162,200,25).ForeColor=muted;
+  count=Put(new Label(),T("최근 전투"),28,162,380,25);count.ForeColor=gold;
+  Put(new Label(),T("완료된 고급 기록만 표시"),445,162,255,25).ForeColor=muted;
   table=Put(new ListView(),"",28,192,664,208);table.View=View.Details;table.BackColor=card;table.BorderStyle=BorderStyle.None;table.FullRowSelect=true;
-  table.Columns.Add("전투 시작",170);table.Columns.Add("보스 및 결과",365);table.Columns.Add("시간",95);
-  status=Put(new Label(),"대기 중  ·  첫 동기화 시 RePull.toc에 SyncData.lua를 등록합니다.",28,415,670,32);
-  Put(new Label(),"PC에만 저장   ·   원본 로그 유지",28,468,310,42).ForeColor=muted;
-  Btn("오버레이 설정",352,458,165).Click+=delegate{ConfigureOverlay();};
-  sync=Btn("지금 동기화",534,458,158);sync.BackColor=gold;sync.ForeColor=BackColor;
+  table.Columns.Add(T("전투 시작"),170);table.Columns.Add(T("보스 및 결과"),365);table.Columns.Add(T("시간"),95);
+  status=Put(new Label(),T("대기 중  ·  첫 동기화 시 RePull.toc에 SyncData.lua를 등록합니다."),28,415,670,32);
+  Put(new Label(),T("PC에만 저장   ·   원본 로그 유지"),28,468,310,42).ForeColor=muted;
+  Btn(T("오버레이 설정"),352,458,165).Click+=delegate{ConfigureOverlay();};
+  sync=Btn(T("지금 동기화"),534,458,158);sync.BackColor=gold;sync.ForeColor=BackColor;
   sync.Click+=delegate{Start(true);};
   auto.CheckedChanged+=delegate{
    StopWatch();nextProbe=DateTime.MinValue;
-   if(auto.Checked&&!Valid(location.Text)){auto.Checked=false;status.Text="와우 설치 폴더를 먼저 선택하세요.";return;}
-   mode.Text=auto.Checked?"와우 실행 대기 중":"수동 모드";
+   if(auto.Checked&&!Valid(location.Text)){auto.Checked=false;status.Text=T("와우 설치 폴더를 먼저 선택하세요.");return;}
+   mode.Text=auto.Checked?T("와우 실행 대기 중"):T("수동 모드");
    if(!restoring)TickWatch();
   };
   var timer=new System.Windows.Forms.Timer{Interval=250};timer.Tick+=delegate{TickWatch();};timer.Start();
   tray=new NotifyIcon{Text="RePull Sync",Icon=this.Icon};
-  closeTray=Put(new CheckBox(),"닫을 때 트레이로 숨기기",28,515,245,32);
+  closeTray=Put(new CheckBox(),T("닫을 때 트레이로 숨기기"),28,515,245,32);
   closeTray.Checked=true;
-  login=Put(new CheckBox(),"Windows 시작 시 실행",281,515,225,32);
-  hidden=Put(new CheckBox(),"트레이로 시작",535,515,165,32);
+  login=Put(new CheckBox(),T("Windows 시작 시 실행"),281,515,225,32);
+  hidden=Put(new CheckBox(),T("트레이로 시작"),535,515,165,32);
   var menu=new ContextMenuStrip();
-  menu.Items.Add("열기",null,delegate{RestoreWindow();});
-  menu.Items.Add("지금 동기화",null,delegate{Start(true);});
+  menu.Items.Add(T("열기"),null,delegate{RestoreWindow();});
+  menu.Items.Add(T("지금 동기화"),null,delegate{Start(true);});
   menu.Items.Add(new ToolStripSeparator());
-  menu.Items.Add("완전히 종료",null,delegate{quit=true;Close();});
+  menu.Items.Add(T("완전히 종료"),null,delegate{quit=true;Close();});
   tray.ContextMenuStrip=menu;
+  SetupLanguage();
   tray.MouseClick+=(o,e)=>{if(e.Button==MouseButtons.Left)RestoreWindow();};
   Resize+=delegate{if(WindowState==FormWindowState.Minimized&&Visible)Hide();};
   FormClosing+=(o,e)=>{
    if(e.CloseReason==CloseReason.UserClosing){
     if(!quit&&closeTray.Checked){e.Cancel=true;Hide();return;}
-    if(busy){quit=true;e.Cancel=true;status.Text="동기화 후 종료합니다.";return;}
+    if(busy){quit=true;e.Cancel=true;status.Text=T("동기화 후 종료합니다.");return;}
    }
    StopWatch();
   };
@@ -391,7 +393,7 @@ R.data=R.logs[1].load()
   try{
    Directory.CreateDirectory(Path.GetDirectoryName(prefs));
    Save(prefs,String.Join("\n",location.Text,auto.Checked.ToString(),closeTray.Checked.ToString(),hidden.Checked.ToString()));
-  }catch(Exception ex){status.Text="설정 저장 실패 · "+ex.Message;}
+  }catch(Exception ex){status.Text=T("설정 저장 실패 · ")+ex.Message;}
  }
  void PrepareUi(){
   LoadOverlay();
@@ -402,32 +404,33 @@ R.data=R.logs[1].load()
     if(p.Length==4){
      closeTray.Checked=p[2]=="True";hidden.Checked=p[3]=="True";
      if(Valid(p[0])){location.Text=p[0];auto.Checked=p[1]=="True";}
-     else status.Text="저장된 와우 폴더를 다시 선택하세요.";
+     else status.Text=T("저장된 와우 폴더를 다시 선택하세요.");
     }
    }
-  }catch(Exception ex){status.Text="설정 읽기 실패 · "+ex.Message;}
+  }catch(Exception ex){status.Text=T("설정 읽기 실패 · ")+ex.Message;}
   restoring=false;
   string command="\""+Application.ExecutablePath+"\" --startup";
   try{
    using(var key=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(runKey))
     login.Checked=key!=null&&String.Equals(key.GetValue("RePullSync") as string,command,StringComparison.OrdinalIgnoreCase);
-  }catch{login.Enabled=false;status.Text="Windows 시작 설정을 읽을 수 없습니다.";}
+  }catch{login.Enabled=false;status.Text=T("Windows 시작 설정을 읽을 수 없습니다.");}
   login.Click+=delegate{
    try{
     using(var key=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(runKey)){
      if(login.Checked)key.SetValue("RePullSync",command);
      else key.DeleteValue("RePullSync",false);
     }
-   }catch(Exception ex){login.Checked=!login.Checked;status.Text="시작 설정 실패 · "+ex.Message;}
+   }catch(Exception ex){login.Checked=!login.Checked;status.Text=T("시작 설정 실패 · ")+ex.Message;}
   };
   location.TextChanged+=StorePrefs;auto.CheckedChanged+=StorePrefs;
   closeTray.CheckedChanged+=StorePrefs;hidden.CheckedChanged+=StorePrefs;
   firstHidden=hidden.Checked;tray.Visible=true;
  }
  [STAThread]static int Main(string[] args){
+  LoadLanguage();
   Application.EnableVisualStyles();
   using(var mutex=new Mutex(false,@"Local\RePullSync01")){
-   try{if(!mutex.WaitOne(0)){if(args.Length==0)MessageBox.Show("이미 실행 중입니다. 트레이를 확인하세요.");return 2;}}catch(AbandonedMutexException){}
+   try{if(!mutex.WaitOne(0)){if(args.Length==0)MessageBox.Show(T("이미 실행 중입니다. 트레이를 확인하세요."));return 2;}}catch(AbandonedMutexException){}
    try{
     using(var app=new Sync()){
      if(args.Length==2&&args[0]=="--once"){
