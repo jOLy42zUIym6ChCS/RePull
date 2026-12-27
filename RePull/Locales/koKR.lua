@@ -139,7 +139,7 @@ R.localePacks[code] = {
     REMOVED_RECENT = "직전 제거",
     REPORT_HIT = "사망 전 10초",
 }
-R.localePacks[code].SYNC_EMPTY="아직 전투 기록이 없습니다. RePullSync.exe에서 와우 폴더를 확인하고 동기화하세요. 저장 완료 후 /reload 하고 /RR을 입력하세요."
+R.localePacks[code].SYNC_EMPTY="아직 전투 기록이 없습니다. RePullSync.exe에서 와우 폴더를 확인하고 동기화하세요. 저장 완료 후 /reload 하고 /rr을 입력하세요."
 
 local K=R.localePacks[code]
 K.SETTINGS="설정" K.FONT_SIZE="글자 크기" K.FONT_FACE="글꼴" K.FONT_RESET="글자 설정 초기화"

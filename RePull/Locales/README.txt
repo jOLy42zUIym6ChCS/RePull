@@ -43,12 +43,12 @@ RePull.toc에서 Locales\Custom.lua 다음, Locales\Load.lua 앞에 추가 파�
 분석기가 Report.lua를 다시 생성해도 번역 파일은 유지됩니다.
 애드온 전체를 교체하기 전에는 Custom.lua와 별도로 추가한 파일을 백업하세요.
 
-English translation guide · RePull 0.9.12
+English translation guide · RePull 0.9.13
 
 The addon and the Windows app use independent language settings.
 In WoW, select Settings > Language or use /RR auto, /RR ko or /RR en.
 Auto follows WoW and falls back to English for unsupported clients.
-In RePull Sync 0.3.4, use the dropdown at the top. Auto follows Windows.
+In RePull Sync 0.3.5, use the dropdown at the top. Auto follows Windows.
 Changes in Sync take effect immediately and are saved for this Windows user.
 
 Adding a WoW translation

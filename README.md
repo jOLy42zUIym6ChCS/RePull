@@ -16,11 +16,11 @@ WoW Forever에서 레이드 전투를 지도와 타임라인으로 다시 보는
 
 ## 처음 시작하기
 
-1. 와우를 종료하고 Releases에서 `RePull-0.9.12-Sync-0.3.4.zip`을 받습니다. GitHub의 자동 생성 소스 압축에는 실행 파일이 없습니다.
-2. 압축을 풀고 `RePull` 폴더를 `_forever_\Interface\AddOns`에 복사합니다.
+1. 와우를 종료하고 Releases에서 `RePull-0.9.13-Sync-0.3.5.zip`을 받습니다. GitHub의 자동 생성 소스 압축에는 실행 파일이 없습니다.
+2. ZIP 안의 **RePull 본체와 수신 폴더 100개**를 모두 `_forever_\Interface\AddOns` 바로 아래에 복사합니다. 기존 Sync의 자동 실행을 끄고 구버전 폴더를 백업해 밖으로 옮기세요. 기존 `SyncData.lua`는 설치 후 본체에 복원합니다.
 3. 폴더 안의 `RePullSync.exe`를 실행하고 와우 폴더를 확인합니다. Sync 상단에서 자동(Windows 표시 언어), 한국어, English를 선택합니다. **와우 실행 중에만 로그 감지**를 켭니다. 기존 기록은 **지금 동기화**로 가져올 수 있습니다.
 4. 와우에서 RePull을 활성화합니다. ArchonLogger를 사용한다면 해당 애드온에서 고급 전투 기록과 레이드 기록을 켭니다.
-5. 전투 기록 저장 완료 알림이 뜨면 `/reload`를 입력합니다. 화면이 돌아오면 `/RR`로 열고 **로그 선택**에서 전투를 고릅니다.
+5. 와우를 한 개만 실행하세요. 전투 후 채팅에 **분석 준비 완료**가 뜨면 `/RR logs`로 엽니다. 자동 수신은 실험 기능입니다. 수신 실패 또는 슬롯 소진 시 Sync 저장 완료 후 `/reload`하세요. `/rrslots`로 남은 슬롯을 확인합니다.
 
 설정 → 언어에서 자동, 한국어, English를 선택할 수 있습니다. /RR en, /RR ko, /RR auto 명령어로도 변경할 수 있습니다. 전투 밖에서 변경하면 UI가 다시 로드되며 캐릭터별로 저장됩니다.
 
@@ -48,10 +48,10 @@ RePull lets you replay raid encounters inside WoW Forever. Follow player movemen
 ### Install and sync on Windows
 
 1. Close WoW. Download the **RePull ZIP** from [Releases](https://github.com/jOLy42zUIym6ChCS/RePull/releases/latest). The automatic source archives omit the Windows executable.
-2. Extract the `RePull` folder into `_forever_\Interface\AddOns`. Check that `RePull.toc` is directly inside `AddOns\RePull`.
+2. Back up and move previous versions out of AddOns and disable startup for the old Sync. Extract **RePull and all 100 receiver folders** directly into `_forever_\Interface\AddOns`. Restore your saved `SyncData.lua` inside RePull.
 3. Run `RePullSync.exe` from that folder and check your WoW path. Use the dropdown at the top to choose **English**, **한국어** or **Auto** (Windows display language). This setting is separate from WoW. Enable **Watch logs only while WoW runs**. Click **Sync now** to import existing logs.
 4. Enable RePull in WoW. If you use ArchonLogger, enable advanced combat logging and raid logging there.
-5. Wait for Sync to finish saving, type `/reload`, then open `/RR` and choose **Logs** (로그 선택). Scroll to zoom and drag to pan.
+5. Run one WoW client. When **Ready for review** appears in chat, use `/RR logs`. Automatic reception is experimental. Check remaining slots with `/rrslots`. If reception fails or slots run out, wait for Sync to save and use `/reload`.
 
 ### Language
 

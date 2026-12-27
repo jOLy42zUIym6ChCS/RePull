@@ -13,7 +13,7 @@ partial class Sync {
   {"기존 SyncData.lua가 다른 형식입니다. 원본을 보존했습니다.","Unrecognized SyncData.lua format. Original file kept."},
   {"애드온이 변경되었습니다. 다시 시도하세요.","The addon changed. Please retry."},
   {"첫 연결 완료 · 와우를 다시 시작하세요","Connected · Restart WoW"},
-  {"동기화 완료 · 게임에서 /reload 후 /RR","Sync complete · Type /reload, then /RR"},
+  {"동기화 완료 · 게임에서 /reload 후 /rr","Sync complete · Type /reload, then /rr"},
   {"최신 상태 · 변경 없음","Up to date · No changes"},
   {"와우 실행 대기 중","Waiting for WoW"},
   {"와우 실행 중  ·  로그 감시 중","WoW running · Watching logs"},
@@ -21,7 +21,7 @@ partial class Sync {
   {"처치","Kill"},
   {"동기화 완료","Sync complete"},
   {" · 저장 완료"," · Saved"},
-  {"전투 기록 저장 완료 · /reload 후 /RR","Fight saved · Type /reload, then /RR"},
+  {"전투 기록 저장 완료 · /rr logs","Fight saved · /rr logs"},
   {"최근 전투    ","Recent fights    "},
   {"동기화 중단 · 폴더 및 쓰기 권한을 확인하세요.","Sync stopped. Check the folder and write permissions."},
   {"와우 실행 중에만 로그 감지","Watch logs only while WoW runs"},
@@ -33,12 +33,13 @@ partial class Sync {
   {"Logs와 RePull이 있는 와우 폴더를 선택하세요.","Select the WoW folder containing Logs and RePull."},
   {"최근 전투","Recent fights"},
   {"동기화할 준비가 됐습니다.","Ready to sync."},
-  {"완료된 고급 기록만 표시","Completed advanced logs only"},
+  {"미선택 시 최근 전투 테스트","Default test: latest fight"},
   {"전투 시작","Started"},
   {"보스 및 결과","Boss and result"},
   {"시간","Duration"},
   {"대기 중  ·  첫 동기화 시 RePull.toc에 SyncData.lua를 등록합니다.","Ready · First sync registers SyncData.lua in RePull.toc."},
   {"PC에만 저장   ·   원본 로그 유지","Local only · Original logs kept"},
+  {"전투 종료 테스트","Test encounter end"},
   {"오버레이 설정","Overlay settings"},
   {"지금 동기화","Sync now"},
   {"와우 설치 폴더를 먼저 선택하세요.","Select the WoW folder first."},
@@ -55,7 +56,7 @@ partial class Sync {
   {"시작 설정 실패 · ","Startup settings failed · "},
   {"이미 실행 중입니다. 트레이를 확인하세요.","Already running. Check the system tray."},
   {"오버레이 설정을 읽지 못해 기본값을 사용합니다.","Could not read overlay settings. Using defaults."},
-  {"/reload 후 /RR로 전투 확인","Type /reload, then /RR to review"},
+  {"/rr logs · 로그 선택","/rr logs · View fights"},
   {" · 오버레이 오류 "," · Overlay error "},
   {"RePull Sync · 오버레이 설정","RePull Sync · Overlay settings"},
   {"전투 기록 저장 완료 시 오버레이 표시","Show an overlay when a fight is saved"},
@@ -133,7 +134,7 @@ partial class Sync {
    c.Text=Translate(c.Text,old);
   }
   foreach(ColumnHeader h in table.Columns)h.Text=Translate(h.Text,old);
-  foreach(ListViewItem row in table.Items)row.SubItems[1].Text=FightLabel((string)row.Tag);
+  foreach(ListViewItem row in table.Items)row.SubItems[1].Text=FightLabel(((Battle)row.Tag).label);
   foreach(ToolStripItem item in tray.ContextMenuStrip.Items)
    if(!(item is ToolStripSeparator))item.Text=Translate(item.Text,old);
   if(toast!=null){toast.Dispose();toast=null;}

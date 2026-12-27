@@ -11,7 +11,7 @@ using System.Windows.Forms;
 partial class Sync : Form {
  const string Header="-- RePull Sync 0.2";
  static readonly Encoding Utf=new UTF8Encoding(false,true);
- class Battle {public string key,label,body;public DateTime date; public double seconds;}
+ class Battle {public string key,label,body,file,hp,first,deaths;public int zone;public DateTime date; public double seconds;}
  static string Addon(string root){return Path.Combine(root,"Interface","AddOns","RePull");}
  static string Logs(string root){return Path.Combine(root,"Logs");}
  static string Toc(string root){return Path.Combine(Addon(root),"RePull.toc");}
@@ -154,7 +154,8 @@ partial class Sync : Form {
   string label=Path.GetFileNameWithoutExtension(e.path);
   using(var mem=new MemoryStream()){
    using(var w=new StreamWriter(mem,Utf,65536,true)){WriteFight(f,w,label);WriteMetrics(f,w,label);}
-   return new Battle{key=e.key,date=e.date,label=f.title,seconds=f.duration,body=Utf.GetString(mem.ToArray())};
+   var pt=f.boss.points.LastOrDefault(x=>x.max>0&&x.hp>=0);
+   return new Battle{file=label,zone=f.zone,hp=f.killed?"0%":pt==null?"-":(100.0*pt.hp/pt.max).ToString("0.0")+"%",first=f.deaths.Count==0?"-":TimeSpan.FromSeconds(f.deaths[0].t).ToString(@"mm\:ss\.f"),deaths=f.deaths.Count.ToString(),key=e.key,date=e.date,label=f.title,seconds=f.duration,body=Utf.GetString(mem.ToArray())};
   }
  }
  List<Battle> Run(string root,bool force,out string message){
@@ -162,7 +163,7 @@ partial class Sync : Form {
   if(!Valid(root))throw new IOException(T("Logs 폴더와 Interface\\AddOns\\RePull 설치를 확인하세요."));
   savedFight=false;message="";
   var next=new Dictionary<string,LogCursor>(StringComparer.OrdinalIgnoreCase);
-  foreach(var f in Files(root)){
+  foreach(var f in replayFile==null?Files(root):new[]{new FileInfo(replayFile)}){
    byte unused;
    bool signaled=touched.TryRemove(f.FullName,out unused);
    LogCursor unchanged;
@@ -198,7 +199,9 @@ partial class Sync : Form {
    if(list.Count==30)break;
   }
   entries=entries.Take(30).ToList();
-  if(list.Count==0){cache=next;selected=entries;message=T("완료된 고급 전투 기록이 없습니다. 기존 데이터 유지");return list;}
+  if(list.Count==0){baseline=true;cache=next;selected=entries;message=T("완료된 고급 전투 기록이 없습니다. 기존 데이터 유지");return list;}
+  PublishNew(root,list);
+  if(replayFile!=null){message=sent;return list;}
   var sb=new StringBuilder(Header+"\nlocal _,R=...\nlocal previous=R.logs or {}\nR.logs={} R.metrics=R.metrics or {}\n");
   foreach(var b in list)sb.Append(b.body);
   sb.Append(@"local known={}
@@ -224,7 +227,7 @@ R.data=R.logs[1].load()
    if(File.ReadAllText(toc,Utf)!=manifest)throw new IOException(T("애드온이 변경되었습니다. 다시 시도하세요."));
    Save(toc,manifest.Insert(manifest.IndexOf("Names.lua",StringComparison.Ordinal),"SyncData.lua\r\n"));
   }
-  savedFight=!register && generated!=old;message=register?T("첫 연결 완료 · 와우를 다시 시작하세요"):generated!=old?T("동기화 완료 · 게임에서 /reload 후 /RR"):T("최신 상태 · 변경 없음");
+  savedFight=!register && generated!=old;message=register?T("첫 연결 완료 · 와우를 다시 시작하세요"):generated!=old?T("동기화 완료 · 게임에서 /reload 후 /rr"):T("최신 상태 · 변경 없음");
 
   foreach(var oldEntry in selected)if(!entries.Contains(oldEntry))oldEntry.value=null;
   cache=next;selected=entries;return list;
@@ -245,40 +248,58 @@ R.data=R.logs[1].load()
  DateTime nextProbe=DateTime.MinValue,nextAudit=DateTime.MinValue;
 
  readonly Label mode=new Label();
- static bool Running(string root){
-  bool active=false;
-  foreach(var proc in System.Diagnostics.Process.GetProcessesByName("Wow")){
-   using(proc){
-    try{if(String.Equals(proc.MainModule.FileName,Path.Combine(root,"Wow.exe"),StringComparison.OrdinalIgnoreCase))active=true;}
-    catch(System.ComponentModel.Win32Exception){}catch(InvalidOperationException){}
+ string watchedGame="";
+ bool pausedForClients;
+ bool MultipleClients(string game,bool manual=false){
+  if(game!="multiple"){
+   if(pausedForClients){
+    pausedForClients=false;
+    if(toast!=null)toast.Dismiss();
+    status.Text=IsEnglish?"Multiple-client pause ended":"다중 실행으로 인한 일시정지 해제";
+    mode.Text=auto.Checked?T("와우 실행 대기 중"):T("수동 모드");
    }
+   return false;
   }
-  return active;
+  if(watcher!=null){StopWatch();auditAll=true;}
+  string title=IsEnglish?"RePull Sync paused":"와우 다중 실행 · RePull Sync 중지";
+  string hint=IsEnglish?"Keep just one WoW client open.":"와우를 하나만 실행해 주세요.";
+  mode.Text=title;status.Text=hint;
+  if(!pausedForClients||manual)DisplayToast(corner,horizontal,vertical,seconds,title,hint);
+  pausedForClients=true;
+  return true;
  }
  void Changed(object sender,FileSystemEventArgs e){touched[e.FullPath]=1;Interlocked.Exchange(ref dirty,1);}
  void StopWatch(){
+  watchedGame="";
   if(watcher!=null){watcher.Dispose();watcher=null;}
   Interlocked.Exchange(ref dirty,0);
  }
  void TickWatch(){
-  if(!auto.Checked||busy)return;
+  if(busy||(!auto.Checked&&!pausedForClients))return;
   try{
    var now=DateTime.UtcNow;
    if(Interlocked.Exchange(ref failed,0)!=0){StopWatch();nextProbe=DateTime.MinValue;}
    if(now>=nextProbe){
     nextProbe=now.AddSeconds(2);
-    if(!Running(location.Text)){
+    string game=Game(location.Text);
+    if(MultipleClients(game)||!auto.Checked)return;
+    if(watcher!=null&&watchedGame!=game){StopWatch();auditAll=true;}
+    if(game==""){
+     try{if(Valid(location.Text))ResetFlags(location.Text);}catch(IOException){}
      mode.Text=T("와우 실행 대기 중");
      if(watcher!=null){StopWatch();auditAll=true;}
      return;
     }
     if(watcher==null||!watcher.EnableRaisingEvents){
+     if(game=="starting"){
+      ResetFlags(location.Text);
+      mode.Text=IsEnglish?"Waiting for WoW startup (25s)":"와우 시작 대기 중 (25초)";
+      return;
+     }
+     try{Arm(location.Text,game);}catch(Exception e){status.Text=e.Message;return;}
      StopWatch();
-     watcher=new FileSystemWatcher(Logs(location.Text),"WoWCombatLog*.txt");
-     watcher.NotifyFilter=NotifyFilters.FileName|NotifyFilters.Size|NotifyFilters.LastWrite;
-     watcher.Created+=Changed;watcher.Changed+=Changed;watcher.Renamed+=Changed;watcher.Deleted+=Changed;
-     watcher.Error+=delegate{Interlocked.Exchange(ref failed,1);Interlocked.Exchange(ref dirty,1);};
-     watcher.EnableRaisingEvents=true;
+     watchedGame=game;
+     watcher=Observe(Logs(location.Text),"WoWCombatLog*.txt");
      nextAudit=DateTime.MinValue;
      mode.Text=T("와우 실행 중  ·  로그 감시 중");
      Interlocked.Exchange(ref dirty,1);
@@ -290,7 +311,7 @@ R.data=R.logs[1].load()
   }catch(Exception ex){auto.Checked=false;status.Text=ex.Message;}
  }
  async void Start(bool force){
-  if(busy)return;
+  if(busy||MultipleClients(Game(location.Text),force))return;
   busy=true;language.Enabled=auto.Enabled=sync.Enabled=browse.Enabled=false;
   string root=location.Text,msg="";
   bool notify=!force&&cache.Count>0;
@@ -301,16 +322,16 @@ R.data=R.logs[1].load()
    table.Items.Clear();
    foreach(var b in list){
     var row=new ListViewItem(b.date.ToString("MM.dd   HH:mm:ss"));
-    row.Tag=b.label;row.SubItems.Add(FightLabel(b.label));row.SubItems.Add(TimeSpan.FromSeconds(b.seconds).ToString(@"mm\:ss"));
+    row.Tag=b;row.SubItems.Add(FightLabel(b.label));row.SubItems.Add(TimeSpan.FromSeconds(b.seconds).ToString(@"mm\:ss"));
     row.ForeColor=b.label.EndsWith("처치")?Color.FromArgb(129,221,184):ForeColor;
     table.Items.Add(row);
    }
    if(notify&&savedFight&&tray.Visible&&list.Count>0){
     if(overlayOn)DisplayToast(corner,horizontal,vertical,seconds,FightLabel(list[0].label)+T(" · 저장 완료"));
-    else if(!Visible)tray.ShowBalloonTip(3000,"RePull Sync",T("전투 기록 저장 완료 · /reload 후 /RR"),ToolTipIcon.Info);
+    else if(!Visible)tray.ShowBalloonTip(3000,"RePull Sync",T("전투 기록 저장 완료 · /rr logs"),ToolTipIcon.Info);
    }
    count.Text=T("최근 전투    ")+list.Count+" / 30";
-   status.Text=msg+"    "+DateTime.Now.ToString("HH:mm:ss");
+   status.Text=(sent!=""?sent:msg)+"    "+DateTime.Now.ToString("HH:mm:ss");
   }catch(Exception ex){
    auto.Checked=false;status.Text=T("동기화 중단 · 폴더 및 쓰기 권한을 확인하세요.");
    if(!Visible)tray.ShowBalloonTip(3000,"RePull Sync",ex.Message,ToolTipIcon.Warning);
@@ -318,10 +339,10 @@ R.data=R.logs[1].load()
   }finally{busy=false;language.Enabled=auto.Enabled=sync.Enabled=browse.Enabled=true;if(quit)Close();}
  }
  public Sync(){
-  Font=new Font("Malgun Gothic",10);Text="RePull Sync 0.3.4";Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);ClientSize=new Size(720,570);
+  Font=new Font("Malgun Gothic",10);Text="RePull Sync 0.3.5";Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);ClientSize=new Size(720,570);
   FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   BackColor=Color.FromArgb(18,17,15);ForeColor=Color.FromArgb(245,240,224);
-  var title=Put(new Label(),"RePull Sync",26,19,205,44);title.Font=new Font(Font.FontFamily,21,FontStyle.Bold);title.ForeColor=gold;
+  var title=Put(new Label(),"RePull",26,19,205,44);title.Font=new Font(Font.FontFamily,21,FontStyle.Bold);title.ForeColor=gold;
   language=Put(new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList},"",244,25,156,32);
   auto=Put(new CheckBox(),T("와우 실행 중에만 로그 감지"),420,24,285,32);
   Put(mode,T("수동 모드"),359,78,333,24).ForeColor=gold; mode.TextAlign=ContentAlignment.TopRight;
@@ -341,11 +362,12 @@ R.data=R.logs[1].load()
    }
   };
   count=Put(new Label(),T("최근 전투"),28,162,380,25);count.ForeColor=gold;
-  Put(new Label(),T("완료된 고급 기록만 표시"),445,162,255,25).ForeColor=muted;
-  table=Put(new ListView(),"",28,192,664,208);table.View=View.Details;table.BackColor=card;table.BorderStyle=BorderStyle.None;table.FullRowSelect=true;
+  Put(new Label(),T("미선택 시 최근 전투 테스트"),445,162,255,25).ForeColor=muted;
+  table=Put(new ListView(),"",28,192,664,208);table.MultiSelect=false;table.HideSelection=false;table.View=View.Details;table.BackColor=card;table.BorderStyle=BorderStyle.None;table.FullRowSelect=true;
+  table.DoubleClick+=delegate{TestSend();};
   table.Columns.Add(T("전투 시작"),170);table.Columns.Add(T("보스 및 결과"),365);table.Columns.Add(T("시간"),95);
   status=Put(new Label(),T("대기 중  ·  첫 동기화 시 RePull.toc에 SyncData.lua를 등록합니다."),28,415,670,32);
-  Put(new Label(),T("PC에만 저장   ·   원본 로그 유지"),28,468,310,42).ForeColor=muted;
+  Btn(T("전투 종료 테스트"),28,458,245).Click+=delegate{Rehearse();};
   Btn(T("오버레이 설정"),352,458,165).Click+=delegate{ConfigureOverlay();};
   sync=Btn(T("지금 동기화"),534,458,158);sync.BackColor=gold;sync.ForeColor=BackColor;
   sync.Click+=delegate{Start(true);};
@@ -434,6 +456,7 @@ R.data=R.logs[1].load()
    try{
     using(var app=new Sync()){
      if(args.Length==2&&args[0]=="--once"){
+      if(Game(args[1])=="multiple")return 5;
       string msg;var list=app.Run(args[1],true,out msg);Console.WriteLine(msg+" "+list.Count);return list.Count==0?3:0;
      }
      if(args.Length!=0&&!(args.Length==1&&args[0]=="--startup"))return 4;

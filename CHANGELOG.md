@@ -1,5 +1,12 @@
 # 변경 기록
 
+## RePull 0.9.13 · RePull Sync 0.3.5
+
+- 전투 종료 후 자동 수신과 채팅 알림을 지원합니다. 실험 기능이며 와우를 한 개만 실행해야 합니다.
+- 가시 의회와 니투스 전투에서 지상 지형을 제외합니다. 오버레이 위치를 드래그로 조정할 수 있습니다.
+- Install all 101 folders. Experimental post-fight delivery supports one WoW client. Use /RR logs after the chat notification.
+- Fixed underground maps for Council of Thorns and Nythus. Added draggable overlay positioning.
+
 ## RePull 0.9.12 · RePull Sync 0.3.4
 
 - Sync 창, 트레이, 알림, 오버레이에 한국어와 영어 선택을 추가했습니다.

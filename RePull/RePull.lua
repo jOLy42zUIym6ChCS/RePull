@@ -3,7 +3,8 @@ local function initialize()
 R.loadLocale()
 local L=R.L
 -- Record independently of whether a replay has been exported yet.
-if LoggingCombat and IsInInstance then
+if not R.liveWatcher and LoggingCombat and IsInInstance then
+ R.liveWatcher=true
  local watcher=CreateFrame("Frame")
  local function advanced()
   local get=C_CVar and C_CVar.GetCVar or GetCVar
@@ -14,7 +15,7 @@ if LoggingCombat and IsInInstance then
  end
  local function update(_,event)
   local loaded=C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
-  if loaded and (loaded("!ArchonLogger") or loaded("ArchonLogger")) then
+  if loaded and (loaded("RePull") or loaded("!ArchonLogger") or loaded("ArchonLogger")) then
    RePullStartedLog=nil
    return
   end
@@ -47,6 +48,7 @@ if not D then
  SLASH_REPULL2="/repull"
  SlashCmdList.REPULL=function(msg)
   if R.languageCommand(msg) then return end
+  if R.openFirst and R.openFirst(msg) then return end
   print("|cff51ecd0RePull|r  "..L.SYNC_EMPTY)
  end
  return
@@ -167,7 +169,7 @@ function skin.header()
  skin.title:SetFrameLevel(F:GetFrameLevel()+4) skin.title:EnableMouse(false)
  skin.icon(skin.title,skin.logo,14,4,24)
  local brand=label(skin.title,44,4,80,24,"RePull","GameFontNormalLarge")
- local v=label(skin.title,128,4,82,24,"v0.9.12","GameFontHighlightSmall")
+ local v=label(skin.title,128,4,82,24,"v0.9.13","GameFontHighlightSmall")
  v:SetTextColor(.64,.59,.51)
  skin.watch(function(m) brand:SetText(m and "|cff51ecd0RePull|r" or "|cfff1e9d9RePull|r") end)
 end
@@ -364,7 +366,18 @@ local function splitBosses(data)
  end
  if data.splitDone then return end
  data.splitDone=true
+ -- The Wild King is the encounter title. Combat events identify Valdrus by NPC ID.
+ local wild=data.zone==2981 and data.encounter==3349
+ if wild then
+  for _,boss in ipairs(data.people) do
+   if boss.boss then
+    boss.portrait=boss.portrait or 136172
+    if #boss.points>0 then return end
+   end
+  end
+ end
  local ids=({
+  [3349]={[250079]=136172},
   [3339]={[250081]=136165,[250080]=136166,[261790]=148997},
   [3340]={[257638]=140306,[250071]=140324},
   [3347]={[250082]=136168,[250083]=136169,[250084]=136171,[250085]=136170}
@@ -389,11 +402,12 @@ local function splitBosses(data)
    end
   end
  end
- if #group<2 then return end
+ if #group==0 or (#group<2 and not wild) then return end
  local old
  for i=#data.people,1,-1 do
   if data.people[i].boss then old=table.remove(data.people,i) end
  end
+ if wild and old then group[1].name=old.name end
  table.sort(group,function(a,b) return a.npc<b.npc end)
  for _,p in ipairs(group) do
   data.people[#data.people+1]=p p.number=#data.people
@@ -502,7 +516,7 @@ local refresh,seek
 local selected=false
 local logIndex=R.initial or 1
 local logs=R.logs or {}
-do
+function R.sortLive()
  local current=logs[logIndex]
  local order={}
  for i,item in ipairs(logs) do
@@ -529,6 +543,7 @@ do
  end
 end
 
+R.sortLive()
 local chooseLog
 local function selectPerson(i) selected=not (selected and sel==i) sel=i refresh() end
 skin.header()
@@ -863,7 +878,9 @@ local function raidMap()
  end
  local zoom=scale/2
  local n=0
- local room=id==3052 and encounterRoom(nav,level,anchor)
+ -- Both Hyjal encounters share the Emerald Antechamber below the outdoor map.
+ local underground=id==2981 and (D.encounter==3347 or D.encounter==3348)
+ local room=(id==3052 or underground) and encounterRoom(nav,level,anchor)
  for _,a in ipairs(not room and nav.terrain or {}) do
   local x=473+panX+(a[2]-px)*zoom local y=(selected and 185 or 239)+panY+(a[3]-py)*zoom local size=a[4]*zoom
   if x<946 and y<478 and x+size>0 and y+size>0 then
@@ -897,7 +914,7 @@ local function raidMap()
    end
   end
  end
- return n>0
+ return n>0 or (underground and room~=nil)
 end
 local function drawMap()
  for _,v in ipairs(tiles) do v:Hide() end
@@ -1618,6 +1635,7 @@ local function showHit(b,p)
 end
 -- Creature display IDs used by the encounter guides. Unknown NPCs keep a skull.
 R.addFaces={
+ [250079]=136172,[256654]=125159,
  [11262]=397,[267197]=12891,[271308]=146609,[259902]=144154,
  [267629]=171,[265728]=144612,[259911]=142070,[259905]=105317,
  [259906]=2834,[259912]=142071,[272553]=146674,[272552]=146674,
@@ -2561,6 +2579,7 @@ bindDeaths()
 chooseLog=function(k)
  if not logs[k] then return end
  local nextData=logs[k].load()
+ if nextData and logs[k].live then logs[k].comparison=nil end
  if not nextData or #nextData.people==0 then return end
  R.mergeSpiritDeaths(nextData)
  R.localizeFight(nextData)
@@ -2949,7 +2968,7 @@ do
   self:UnregisterEvent("PLAYER_LOGIN")
   if type(RePullMini)~="table" then RePullMini={} end
   db=RePullMini
-  db.minimapPos=tonumber(db.minimapPos) or 215
+  db.minimapPos=tonumber(db.minimapPos) or 250
   db.showInCompartment=true
   local broker=LibStub and LibStub("LibDataBroker-1.1",true)
   local lib=LibStub and LibStub("LibDBIcon-1.0",true)
@@ -2975,13 +2994,17 @@ do
   end
  end
  local launcher=CreateFrame("Frame")
- launcher:RegisterEvent("PLAYER_LOGIN")
- launcher:SetScript("OnEvent",init)
+ if IsLoggedIn and IsLoggedIn() then init(launcher) else launcher:RegisterEvent("PLAYER_LOGIN") launcher:SetScript("OnEvent",init) end
 end
 
 
+R.liveRefresh=function()
+ R.sortLive()
+ if F:IsShown() and tab==6 then offset=0 refresh() end
+end
 F:GetScript("OnEvent")(F,"ADDON_LOADED","RePull")
 end
+R.startLive=initialize
 local boot=CreateFrame("Frame")
 boot:RegisterEvent("ADDON_LOADED")
 boot:SetScript("OnEvent",function(self,_,name)

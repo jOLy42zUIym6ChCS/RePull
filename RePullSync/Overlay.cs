@@ -34,10 +34,12 @@ partial class Sync {
  }
  class Toast:Form{
   readonly Timer timeout=new Timer();
-  readonly Label line;
+  readonly Label line,detail;
   protected override bool ShowWithoutActivation{get{return true;}}
-  protected override CreateParams CreateParams{get{var cp=base.CreateParams;cp.ExStyle|=0x080800A0;return cp;}}
-  public Toast(Icon logo){
+  protected override CreateParams CreateParams{get{var cp=base.CreateParams;cp.ExStyle|=editable?0x08080080:0x080800A0;return cp;}}
+  readonly bool editable;
+  public Toast(Icon logo,bool edit=false){
+   editable=edit;
    FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.Manual;
    ShowInTaskbar=false;TopMost=true;AutoScaleMode=AutoScaleMode.None;
    ClientSize=new Size(364,82);BackColor=Color.FromArgb(22,21,19);Opacity=.96;
@@ -45,22 +47,45 @@ partial class Sync {
    Icon=logo;
    line=new Label{Bounds=new Rectangle(68,13,285,28),Font=new Font("Malgun Gothic",11,FontStyle.Bold),ForeColor=Color.FromArgb(250,214,139),AutoEllipsis=true,UseMnemonic=false};
    Controls.Add(line);
-   Controls.Add(new Label{Bounds=new Rectangle(68,44,285,27),Text=T("/reload 후 /RR로 전투 확인"),Font=new Font("Malgun Gothic",10),ForeColor=Color.WhiteSmoke});
+   Controls.Add(detail=new Label{Bounds=new Rectangle(68,44,285,27),Text=T("/rr logs · 로그 선택"),Font=new Font("Malgun Gothic",10),ForeColor=Color.WhiteSmoke});
    timeout.Tick+=delegate{Dismiss();};
+  }
+  public void EnableDrag(Rectangle screen,Action<Point> drop){
+   Point grab=Point.Empty;
+   bool dragging=false;
+   Action<Control> bind=delegate(Control c){
+    c.Cursor=Cursors.SizeAll;
+    c.MouseDown+=delegate(object sender,MouseEventArgs e){
+     if(e.Button==MouseButtons.Right){Dismiss();return;}
+     if(e.Button!=MouseButtons.Left)return;
+     grab=PointToClient(Control.MousePosition);dragging=true;c.Capture=true;
+    };
+    c.MouseMove+=delegate{
+     if(!dragging||!c.Capture)return;
+     var pt=Control.MousePosition;
+     Location=Position(screen,Size,0,Math.Max(0,pt.X-screen.Left-grab.X),Math.Max(0,pt.Y-screen.Top-grab.Y));
+    };
+    c.MouseUp+=delegate(object sender,MouseEventArgs e){
+     if(!dragging||e.Button!=MouseButtons.Left)return;
+     dragging=false;c.Capture=false;drop(Location);
+    };
+    c.MouseCaptureChanged+=delegate{if(!c.Capture)dragging=false;};
+   };
+   bind(this);foreach(Control c in Controls)bind(c);
   }
   protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);e.Graphics.DrawIcon(Icon,new Rectangle(15,21,40,40));}
   public void Dismiss(){timeout.Stop();Hide();}
-  public void Present(Point pos,int t,string text){
-   timeout.Stop();line.Text=text;Location=pos;
+  public void Present(Point pos,int t,string text,string hint=null){
+   timeout.Stop();line.Text=text;detail.Text=hint??T("/rr logs · 로그 선택");Location=pos;
    if(!Visible)Show();
-   timeout.Interval=t*1000;timeout.Start();
+   if(!editable){timeout.Interval=t*1000;timeout.Start();}
   }
   protected override void Dispose(bool disposing){if(disposing)timeout.Dispose();base.Dispose(disposing);}
  }
- void DisplayToast(int c,int x,int y,int t,string text){
+ void DisplayToast(int c,int x,int y,int t,string text,string hint=null){
   try{
    if(toast==null)toast=new Toast(Icon);
-   toast.Present(Position(DisplayBounds(),toast.Size,c,x,y),t,text);
+   toast.Present(Position(DisplayBounds(),toast.Size,c,x,y),t,text,hint);
   }catch(Exception ex){tray.ShowBalloonTip(3000,"RePull Sync",text+T(" · 오버레이 오류 ")+ex.Message,ToolTipIcon.Warning);}
  }
  void ConfigureOverlay(){
@@ -85,11 +110,21 @@ partial class Sync {
     n[i]=new NumericUpDown{Bounds=new Rectangle(216,108+i*46,198,30),Minimum=i==2?1:0,Maximum=i==2?60:9999,Value=i==0?horizontal:i==1?vertical:seconds};
     f.Controls.Add(n[i]);
    }
-   f.Controls.Add(new Label{Text=T("와우가 실행 중인 모니터의 가장자리를 기준으로 합니다."),Bounds=new Rectangle(24,248,410,34),ForeColor=muted});
+   f.Controls.Add(new Label{Text=IsEnglish?"Drag preview to position, then Save.":"미리보기를 끌어 위치를 정한 뒤 저장하세요.",Bounds=new Rectangle(24,248,410,34),ForeColor=muted});
    var preview=new Button{Text=T("미리보기"),Bounds=new Rectangle(24,294,125,38),FlatStyle=FlatStyle.Flat,BackColor=card};
    var apply=new Button{Text=T("저장"),Bounds=new Rectangle(292,294,122,38),FlatStyle=FlatStyle.Flat,BackColor=gold,ForeColor=BackColor};
    f.Controls.Add(preview);f.Controls.Add(apply);
-   preview.Click+=delegate{DisplayToast(pos.SelectedIndex,(int)n[0].Value,(int)n[1].Value,(int)n[2].Value,T("미리보기 · 오닉시아 처치 기록 저장 완료"));};
+   var sample=new Toast(Icon,true);
+   var bounds=DisplayBounds();
+   sample.EnableDrag(bounds,delegate(Point pt){
+    int c=pos.SelectedIndex;
+    n[0].Value=Math.Max(0,Math.Min(9999,c%2==0?pt.X-bounds.Left:bounds.Right-pt.X-sample.Width));
+    n[1].Value=Math.Max(0,Math.Min(9999,c<2?pt.Y-bounds.Top:bounds.Bottom-pt.Y-sample.Height));
+   });
+   preview.Click+=delegate{
+    sample.Owner=f;
+    sample.Present(Position(bounds,sample.Size,pos.SelectedIndex,(int)n[0].Value,(int)n[1].Value),0,IsEnglish?"Drag to move · Right-click to hide":"드래그로 이동 · 우클릭으로 숨기기");
+   };
    apply.Click+=delegate{
     try{
      Directory.CreateDirectory(Path.GetDirectoryName(prefs));
@@ -97,7 +132,8 @@ partial class Sync {
      LoadOverlay();if(toast!=null)toast.Dismiss();f.Close();
     }catch(Exception ex){MessageBox.Show(f,ex.Message);}
    };
-   f.ShowDialog(this);
+   try{f.ShowDialog(this);}finally{sample.Dispose();}
   }
  }
 }
+

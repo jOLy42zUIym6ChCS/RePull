@@ -48,7 +48,7 @@ R.localePacks.enUS = {
  REPORT_NOTE="Last hits cover the 3 seconds before death. Wipe causes are estimates.",
  LAST_HIT="Last hit", REPORT_DEATH="%ss  %s", AT_DEATH="Active at death", NO_KNOWN="No known debuffs",
  REMOVED_BEFORE="Removed   %s   %ss before death", REMOVED_RECENT="Recently removed", REPORT_HIT="Last 10s",
- SYNC_EMPTY="No fights yet. Check the WoW folder in RePullSync.exe and sync. Once saved, type /reload, then /RR.",
+ SYNC_EMPTY="No fights yet. Check the WoW folder in RePullSync.exe and sync. Once saved, type /reload, then /rr.",
  SETTINGS="Settings", FONT_SIZE="Text size", FONT_FACE="Font", FONT_RESET="Reset font settings",
  FONT_DEFAULT="Default", WOW_FONT="WoW default", QUEST_FONT="Quest", NAME_FONT="Nameplates", DMG_FONT="Combat text",
  FONT_SAMPLE="Abc 123", PRE_DEATH="Last 3 seconds", NO_DETAIL="No ability breakdown",

@@ -133,10 +133,12 @@ local meta={
  ["Ravus and Darlissa  처치"]={3485,0,"Ravus and Darlissa"},
  ["Sonya Darkhallow  처치"]={3490,259912,"Sonya Darkhallow"},
 }
-for _,log in ipairs(R.logs or {}) do
+function R.liveName(log)
  local entry=meta[log.title]
  if log.encounter and log.npc and log.bossName then entry={log.encounter,log.npc,log.bossName} end
  if entry then
   log.title=swap(log.title,entry[3],encounter(entry[1],entry[2],log.zone))
  end
 end
+
+for _,log in ipairs(R.logs or {}) do R.liveName(log) end
