@@ -13,19 +13,17 @@ if not R.liveWatcher and LoggingCombat and IsInInstance then
   if get("advancedCombatLogging")~="1" and set then set("advancedCombatLogging","1") end
   return get("advancedCombatLogging")=="1"
  end
- local function update(_,event)
+ local function update()
   local loaded=C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
-  if loaded and (loaded("RePull") or loaded("!ArchonLogger") or loaded("ArchonLogger")) then
+  if loaded and (loaded("!ArchonLogger") or loaded("ArchonLogger")) then
    RePullStartedLog=nil
    return
   end
   local inside,kind=IsInInstance()
   local raid=inside and kind=="raid"
-  if raid or event=="PLAYER_ENTERING_WORLD" then
+  if raid then
    local ok,enabled=pcall(advanced)
    if not ok or not enabled then print(L.ADVANCED_FAILED) end
-  end
-  if raid then
    if not LoggingCombat() then
     LoggingCombat(true)
     RePullStartedLog=LoggingCombat() and true or nil

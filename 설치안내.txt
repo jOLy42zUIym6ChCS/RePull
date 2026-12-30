@@ -1,17 +1,53 @@
 ﻿RePull 0.9.13  |  RePull Sync 0.3.5
 
+처음 설치할 때
 
-1. 와우를 종료하고 Releases에서 RePull-0.9.12-Sync-0.3.4.zip을 받습니다. GitHub의 자동 생성 소스 압축에는 실행 파일이 없습니다.
-2. ZIP 안의 RePull 본체와 수신 폴더 100개를 모두 _forever_\Interface\AddOns 바로 아래에 복사합니다. 기존 Sync의 자동 실행을 끄고 구버전 폴더를 백업해 밖으로 옮기세요. 기존 SyncData.lua는 설치 후 본체에 복원합니다.
-3. 폴더 안의 RePullSync.exe를 실행하고 와우 폴더를 확인합니다. Sync 상단에서 자동(Windows 표시 언어), 한국어, English를 선택합니다. 와우 실행 중에만 로그 감지를 켭니다. 기존 기록은 지금 동기화로 가져올 수 있습니다.
-4. 와우에서 RePull을 활성화합니다. ArchonLogger를 사용한다면 해당 애드온에서 고급 전투 기록과 레이드 기록을 켭니다.
-5. 와우를 한 개만 실행하세요. 전투 후 채팅에 분석 준비 완료가 뜨면 /RR logs로 엽니다. 자동 수신은 실험 기능입니다. 수신 실패 또는 슬롯 소진 시 Sync 저장 완료 후 /reload하세요. /rrslots로 남은 슬롯을 확인합니다.
+1. 와우를 종료하고 최신 릴리스 (https://github.com/jOLy42zUIym6ChCS/RePull/releases/latest)의 Assets에서 RePull-0.9.13-Sync-0.3.5.zip을 받습니다. Source code 압축 파일에는 Windows 실행 파일이 없습니다.
+2. 압축을 풀고 RePull 본체와 수신 폴더 100개를 모두 _forever_\Interface\AddOns\ 바로 아래에 넣습니다. 총 101개 폴더가 나란히 있어야 합니다. AddOns\RePull\RePull.toc이 있는지 확인하세요.
+3. 아래 Sync와 전투 기록 설정으로 이동합니다. 첫 설치에는 복원할 파일이 없습니다.
 
-1. Close WoW. Download the RePull ZIP from [Releases](https://github.com/jOLy42zUIym6ChCS/RePull/releases/latest). The automatic source archives omit the Windows executable.
-2. Back up and move previous versions out of AddOns and disable startup for the old Sync. Extract RePull and all 100 receiver folders directly into _forever_\Interface\AddOns. Restore your saved SyncData.lua inside RePull.
-3. Run RePullSync.exe from that folder and check your WoW path. Use the dropdown at the top to choose English, 한국어 or Auto (Windows display language). This setting is separate from WoW. Enable Watch logs only while WoW runs. Click Sync now to import existing logs.
-4. Enable RePull in WoW. If you use ArchonLogger, enable advanced combat logging and raid logging there.
-5. Run one WoW client. When Ready for review appears in chat, use /RR logs. Automatic reception is experimental. Check remaining slots with /rrslots. If reception fails or slots run out, wait for Sync to save and use /reload.
+기존 버전을 업데이트할 때
+
+1. 기존 Sync의 Windows 자동 실행을 끄고 Sync와 와우를 종료합니다.
+2. 기존 RePull 본체와 수신 폴더를 AddOns 밖에 백업한 다음 기존 폴더를 밖으로 옮깁니다. 백업에 RePull\SyncData.lua가 있는지 확인하세요.
+3. 새 ZIP의 101개 폴더를 위와 같이 설치합니다. 백업한 SyncData.lua가 있으면 새 RePull 폴더에 덮어씁니다. 이전 실행 파일이나 다른 Lua 파일은 복사하지 마세요.
+
+Sync와 전투 기록 설정
+
+1. AddOns\RePull\RePullSync.exe를 실행하고 와우 경로를 확인합니다. 상단에서 언어를 선택하고 와우 실행 중에만 로그 감지를 켭니다. 기존 로그는 지금 동기화로 가져올 수 있습니다.
+2. 와우 애드온 목록에서 RePull을 활성화합니다. Sync는 저장된 로그를 읽으므로 게임에서도 전투 기록이 켜져 있어야 합니다.
+3. ArchonLogger 사용자는 ArchonLogger에서 고급 전투 기록과 레이드 기록을 켭니다. RePull은 ArchonLogger가 로드되면 기록을 제어하지 않습니다.
+4. ArchonLogger 없이 사용할 때는 아래 버전 차이를 확인하세요.
+   - 기존 0.9.13 ZIP에는 자동 기록 수정이 없습니다. 게임 설정에서 고급 전투 기록을 켜고, 기록이 꺼져 있으면 레이드 시작 전에 /combatlog를 입력하세요. 이 명령은 입력할 때마다 기록을 켜거나 끕니다.
+   - 수정된 코드를 사용하려면 와우 종료 후 RePull.lua (https://raw.githubusercontent.com/jOLy42zUIym6ChCS/RePull/main/RePull/RePull.lua)를 저장해 AddOns\RePull\RePull.lua만 교체합니다. 레이드에 들어가면 고급 전투 기록을 켜고 필요한 경우 기록을 시작합니다. 나갈 때는 RePull이 시작한 기록만 중지합니다.
+
+전투 후 복기
+
+자동 수신은 실험 기능입니다. 와우 클라이언트 한 개만 실행하고 Sync를 켜 두세요. 지원 전투가 끝나면 채팅의 분석 준비 완료 알림을 확인한 뒤 /RR logs를 입력합니다. 남은 수신 슬롯은 /rrslots로 확인합니다. 자동 수신에 실패하거나 슬롯을 다 썼다면 Sync 저장 완료 후 /reload하고 다시 엽니다.
+
+First installation on Windows
+
+1. Close WoW. Under Assets on the latest release (https://github.com/jOLy42zUIym6ChCS/RePull/releases/latest), download RePull-0.9.13-Sync-0.3.5.zip. The source archives omit the Windows executable.
+2. Extract RePull and all 100 receiver folders directly into _forever_\Interface\AddOns\. Check that the 101 folders sit side by side and that AddOns\RePull\RePull.toc exists. Skip the update steps below.
+
+Updating an existing installation
+
+1. Disable Windows startup in the old Sync app. Close Sync and WoW.
+2. Back up the existing RePull and receiver folders outside AddOns before moving them out. Check the backup for RePull\SyncData.lua.
+3. Install the 101 new folders as above. Restore only your previous SyncData.lua, if present, into the new RePull folder.
+
+Sync and combat logging
+
+1. Run AddOns\RePull\RePullSync.exe, verify the WoW path, select a language and enable Watch logs only while WoW runs. Use Sync now to import existing logs.
+2. Enable RePull in WoW. Sync reads saved logs, so the game must record combat.
+3. With ArchonLogger, enable advanced combat logging and raid logging there. RePull leaves recording to ArchonLogger while it is loaded.
+4. Without ArchonLogger, check which files you installed.
+   - Original 0.9.13 ZIP users should enable advanced combat logging in WoW and enter /combatlog before the raid if recording is off. The command toggles recording.
+   - For the automatic logging fix, close WoW and replace only AddOns\RePull\RePull.lua with RePull.lua (https://raw.githubusercontent.com/jOLy42zUIym6ChCS/RePull/main/RePull/RePull.lua). RePull enables advanced combat logging on raid entry, starts recording if needed and stops only its own recording on exit.
+
+After the fight
+
+Experimental automatic reception requires one WoW client and Sync running. After a supported fight, wait for Ready for review in chat and use /RR logs. Check free slots with /rrslots. If reception fails or slots run out, wait for Sync to finish saving and use /reload.
 
 /RR ko · /RR en · /RR auto
 /rrtest · /rrslots · /rrpull 1
